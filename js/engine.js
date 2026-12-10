@@ -110,7 +110,6 @@ function adjustRel(L, v) {
   n.trust = clamp(n.trust + (v.trust || 0));
 }
 
-// Her yıl NPC'ler: tartışma, barışma, ayrılık, boşanma, vefat
 function npcYear(L, rng) {
   const notes = [];
   const say = (t, tag, npc, extra = {}) => {
@@ -150,13 +149,13 @@ function makePlan(seed) {
   const r = rngFor(seed, "plan");
   const left = shuffle([...REQ, ...shuffle(OPT, r).slice(0, rint(r, 2, 3))], r);
   const plan = [{ cat: "country", age: 0 }];
-  let age = 0, asked = 0, bump = rint(r, 2, 3), guard = 0;
+  let age = 0, asked = 0, bump = rint(r, 1, 2), guard = 0;
   while (left.length && guard++ < 300) {
     const idx = left.findIndex(c => eligible(c, age).length > 0);
-    if (idx < 0) { age++; asked = 0; bump = rint(r, 2, 3); continue; }
+    if (idx < 0) { age++; asked = 0; bump = rint(r, 1, 2); continue; }
     const cat = left.splice(idx, 1)[0];
     plan.push({ cat, age, v: pick(r, eligible(cat, age)) });
-    if (++asked >= bump) { age++; asked = 0; bump = rint(r, 2, 3); }
+    if (++asked >= bump) { age++; asked = 0; bump = rint(r, 1, 2); }
   }
   plan.push({ cat: "end", age });
   return plan;
@@ -177,8 +176,8 @@ function createLife(seed) {
     stats: {}, money: 0, edu: 0, job: null, jobHistory: [],
     flags: {}, npcs: [], npcSeq: 1, spouse: null,
     mem: [], memSeq: 1, log: [], choices: [], sched: [],
-    lastSeen: {}, used: [], recent: [], rareSeen: [], pendingRare: null,
-    sinceBump: 0, bumpAt: 2,
+    lastSeen: {}, used: [], rareSeen: [], pendingRare: null,
+    sinceBump: 0, bumpAt: 1,
     lastResult: null, deathAge: null, deathCause: null
   };
   STAT_KEYS.forEach(k => L.stats[k] = rint(r, 35, 65));
@@ -187,7 +186,7 @@ function createLife(seed) {
   return L;
 }
 
-/* ----- Doğum duyurusu: ülke seçilince ad, cinsiyet ve yer hemen açıklanır ----- */
+/* ----- Doğum duyurusu: ülke seçilince ad, cinsiyet, yer ----- */
 function announceBirth(L) {
   if (L.name) return null;
   const r = rngFor(L.seed, "name");
@@ -200,7 +199,29 @@ function announceBirth(L) {
   return text;
 }
 
-/* ----- Sahne üretimi: aynı durum her zaman aynı sahneyi verir ----- */
+/* ----- Günlük olaylar: bir olay yoksa, kişi ve aktiviteye göre değişen gün ----- */
+const ACTS = [
+  "kitap okudun", "bir arkadaşınla yürüyüşe çıktın", "ailenle uzun bir sohbet ettin", "eski bir albüme baktın",
+  "şehirde uzun bir yürüyüş yaptın", "bir mektup yazdın", "bahçede vakit geçirdin", "yeni bir kurs aradın",
+  "bir film izledin", "pazara gidip taze sebze aldın", "bir konser biletine baktın", "yeni bir tarif denedin",
+  "bir köy festivaline gittin", "sahilde oturup denizi izledin", "eski bir arkadaşını aradın", "dolabını düzenledin"
+];
+function genericDay(L, r) {
+  const a = pick(r, ACTS);
+  const b = pick(r, ACTS.filter(x => x !== a));
+  const who = person(L, r, "friend");
+  return {
+    id: "gun" + L.turn, tag: "gunluk", major: false,
+    text: `${who.name} ile ${a}. Sonra ${b}.`,
+    doors: [
+      D("Arkadaşınla bir plan yap", { social: 3 }, `${who.name} ile yeni bir plan yaptınız.`),
+      D("Kendi başına düşün", { intelligence: 2, stress: -2 }, "Sessiz bir gün seni yeniden toparladı."),
+      D("Hiç beklemeden bir şey dene", { courage: 3, confidence: 2 }, "Denemek sana beklemediğin bir kapı açtı.")
+    ]
+  };
+}
+
+/* ----- Sahne üretimi ----- */
 function sceneFor(L) {
   if (inSetup(L)) {
     const step = L.plan[L.setupIdx];
@@ -233,16 +254,18 @@ function weighted(list, r) {
   return list[list.length - 1];
 }
 
+// Her olay bir hayatta bir kez gelir. Hepsi bittiğinde günlük olaylar devreye girer.
 function pickEvent(L, r) {
-  const ok = EVENTS.filter(e => L.age >= e.min && L.age <= e.max
-    && !(e.once && L.used.includes(e.id))
-    && (L.lastSeen[e.id] === undefined || L.turn - L.lastSeen[e.id] >= 4)
-    && (!e.cond || e.cond(L)));
-  const fresh = ok.filter(e => !L.recent.includes(e.id));
-  const pool = fresh.length ? fresh : ok;
-  const ev = weighted(pool.length ? pool : [FALLBACK], r);
+  const all = [...EVENTS, ...(typeof MOMENTS !== "undefined" ? MOMENTS : [])];
+  const inAge = all.filter(e => L.age >= e.min && L.age <= e.max && (!e.cond || e.cond(L)));
+  const fresh = inAge.filter(e => !L.used.includes(e.id));
+  if (!fresh.length) {
+    const g = genericDay(L, r);
+    return { id: g.id, tag: g.tag, from: null, once: false, major: false, text: g.text, doors: g.doors };
+  }
+  const ev = weighted(fresh, r);
   const s = ev.build(L, r);
-  return { id: ev.id, tag: ev.id, from: ev.from || null, once: !!ev.once, major: !!ev.major, text: s.text, doors: s.doors };
+  return { id: ev.id, tag: ev.tag || ev.id, from: ev.from || null, once: !!ev.once, major: !!ev.major, text: s.text, doors: s.doors };
 }
 
 /* ----- Gecikmeli etkiler (kelebek etkisi) ----- */
@@ -391,12 +414,12 @@ function advanceYears(L, n) {
   return notes;
 }
 
-// Her 2-3 kararda bir yıl ilerler
+// Her 1-2 kararda bir yıl ilerler
 function nextStep(L) {
   L.sinceBump++;
   if (L.sinceBump < L.bumpAt) return 0;
   L.sinceBump = 0;
-  L.bumpAt = rint(rngFor(L.seed, "bump" + L.turn), 2, 3);
+  L.bumpAt = rint(rngFor(L.seed, "bump" + L.turn), 1, 2);
   return 1;
 }
 
@@ -429,8 +452,10 @@ function applyChoice(L, idx) {
     else notes.push(...finishBirth(L));
   } else {
     if (sc.rare) L.pendingRare = null;
-    else if (sc.id) { L.lastSeen[sc.id] = L.turn; L.recent = [...L.recent, sc.id].slice(-5); }
-    if (sc.once && sc.id) L.used.push(sc.id);
+    else if (sc.id) {
+      if (!L.used.includes(sc.id)) L.used.push(sc.id);
+      L.lastSeen[sc.id] = L.turn;
+    }
     L.turn++;
     notes = advanceYears(L, nextStep(L));
   }
@@ -461,4 +486,4 @@ function newLife() {
   DB.lives.push(L);
   DB.activeId = L.id;
   saveDB();
-}
+    }
