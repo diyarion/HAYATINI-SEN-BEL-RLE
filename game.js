@@ -1,12 +1,66 @@
 /* ===== ARAYÜZ ===== */
 let busy = false;
+let busyTimer = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const bar = v => `<div class="bar"><i style="width:${clamp(Math.round(v), 0, 100)}%"></i></div>`;
 const ICON = { seçim: "▸", dünya: "🌍", nadir: "✦", etki: "↻", ölüm: "✝", olay: "•" };
 
 function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); }
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2400); }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 3200); }
 
+/* ----- Kilit: asla kalıcı olmaz ----- */
+function unlock() {
+  busy = false;
+  clearTimeout(busyTimer);
+  document.querySelectorAll(".door").forEach(d => d.disabled = false);
+}
+
+function pressDoor(btn, i) {
+  if (busy) return;
+  busy = true;
+  busyTimer = setTimeout(unlock, 3000); // güvenlik kilidi
+  btn.classList.add("opened");
+  document.querySelectorAll(".door").forEach(d => d.disabled = true);
+  setTimeout(() => choose(i), 380);
+}
+
+function choose(i) {
+  try {
+    const L = activeLife();
+    if (!L || !L.alive || L.lastResult) return;
+    const res = applyChoice(L, i);
+    if (!res) return;
+    const notes = [...res.notes];
+    checkAchievements(L).forEach(u => notes.push(`🏆 Başarım açıldı: ${u}`));
+    L.lastResult = { text: res.text, notes };
+    if (!L.alive) updateStats(L);
+    saveDB();
+    renderGame();
+  } catch (err) {
+    console.error(err);
+    toast("Hata: " + (err && err.message ? err.message : err));
+  } finally {
+    unlock();
+  }
+}
+
+function continueTurn() {
+  try {
+    const L = activeLife();
+    if (!L) return renderMenu();
+    L.lastResult = null;
+    saveDB();
+    if (!L.alive) return renderReport(L);
+    renderGame();
+  } catch (err) {
+    console.error(err);
+    toast("Hata: " + (err && err.message ? err.message : err));
+  } finally {
+    unlock();
+  }
+}
+
+/* ----- Ekranlar ----- */
 function renderMenu() {
   show("menu");
   const L = activeLife();
@@ -26,9 +80,8 @@ function renderGame() {
   if (!L) return renderMenu();
   if (!L.alive && !L.lastResult) return renderReport(L);
   show("game");
-  const inSetup = L.setup < SETUP.length;
   $("g-age").textContent = `${L.age} yaş · ${calYear(L)}`;
-  $("g-stage").textContent = inSetup ? "Doğuş" : stageOf(L.age);
+  $("g-stage").textContent = inSetup(L) ? "Doğuş" : stageOf(L.age);
   renderSide(L);
   renderHistory(L);
   renderScene(L);
@@ -36,7 +89,7 @@ function renderGame() {
 
 function renderSide(L) {
   const S = L.stats;
-  const spouse = L.spouse ? (L.npcs.find(n => n.id === L.spouse) || {}).name || "—" : "—";
+  const spouse = L.spouse ? ((L.npcs.find(n => n.id === L.spouse) || {}).name || "—") : "—";
   const fam = L.npcs.filter(n => (n.role === "parent" || n.role === "sibling") && n.status !== "dead")
     .map(n => `${n.role === "parent" ? (n.sex === "k" ? "Anne" : "Baba") : ROLE_LABEL[n.role]} (${n.age})`).join(", ");
   $("side").innerHTML = `
@@ -73,39 +126,7 @@ function renderScene(L) {
   $("result").classList.add("hidden");
   $("scene-text").textContent = (sc.rare ? "✦ NADİR FIRSAT\n" : "") + sc.text;
   $("doors").innerHTML = sc.doors.map((d, i) =>
-    `<button class="door" data-i="${i}"><span class="door-num">KAPI ${i + 1}</span><span>${esc(d.label)}</span></button>`).join("");
-  $("doors").querySelectorAll(".door").forEach(b => b.onclick = () => pressDoor(b, +b.dataset.i));
-}
-
-function pressDoor(btn, i) {
-  if (busy) return;
-  busy = true;
-  btn.classList.add("opened");
-  document.querySelectorAll(".door").forEach(d => d.disabled = true);
-  setTimeout(() => choose(i), 500);
-}
-
-function choose(i) {
-  const L = activeLife();
-  if (!L || !L.alive || L.lastResult) { busy = false; return; }
-  const res = applyChoice(L, i);
-  if (!res) { busy = false; return; }
-  const notes = [...res.notes];
-  checkAchievements(L).forEach(u => notes.push(`🏆 Başarım açıldı: ${u}`));
-  L.lastResult = { text: res.text, notes };
-  if (!L.alive) updateStats(L);
-  saveDB();
-  busy = false;
-  renderGame();
-}
-
-function continueTurn() {
-  const L = activeLife();
-  if (!L) return renderMenu();
-  L.lastResult = null;
-  saveDB();
-  if (!L.alive) return renderReport(L);
-  renderGame();
+    `<button type="button" class="door" data-i="${i}"><span class="door-num">KAPI ${i + 1}</span><span>${esc(d.label)}</span></button>`).join("");
 }
 
 function renderReport(L) {
@@ -149,23 +170,28 @@ function renderFork(L) {
   show("fork");
   const picks = L.log.filter(e => e.kind === "seçim");
   $("fork-body").innerHTML = `<p class="muted">Bir kararı seç, o noktadan farklı bir kapı açarak alternatif hayat oluştur.</p>` +
-    (picks.map((e, k) => `<button class="btn ghost fork-btn" data-k="${k}">${e.age} yaş · ${esc(e.text.split(" → ")[0])}</button>`).join("")
+    (picks.map((e, k) => `<button type="button" class="btn ghost fork-btn" data-k="${k}">${e.age} yaş · ${esc(e.text.split(" → ")[0])}</button>`).join("")
       || `<p class="muted">Henüz karar yok.</p>`);
   $("fork-body").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => renderForkDoors(L, +b.dataset.k));
 }
 
 function renderForkDoors(L, k) {
-  const t = replayTo(L, k);
-  const sc = currentScene(t);
-  $("fork-body").innerHTML = `<p>${esc(sc.text)}</p>` + sc.doors.map((d, i) =>
-    `<button class="btn fork-btn" data-i="${i}">${esc(d.label)}</button>`).join("");
-  $("fork-body").querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
-    const nt = forkLife(L, k, +b.dataset.i);
-    if (!nt) return toast("Bu noktada hayat sona ermişti.");
-    DB.lives.push(nt); DB.activeId = nt.id;
-    saveDB(); toast("Alternatif hayat oluşturuldu");
-    renderGame();
-  });
+  try {
+    const t = replayTo(L, k);
+    const sc = currentScene(t);
+    $("fork-body").innerHTML = `<p>${esc(sc.text)}</p>` + sc.doors.map((d, i) =>
+      `<button type="button" class="btn fork-btn" data-i="${i}">${esc(d.label)}</button>`).join("");
+    $("fork-body").querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
+      const nt = forkLife(L, k, +b.dataset.i);
+      if (!nt) return toast("Bu noktada hayat sona ermişti.");
+      DB.lives.push(nt); DB.activeId = nt.id;
+      saveDB(); toast("Alternatif hayat oluşturuldu");
+      renderGame();
+    });
+  } catch (err) {
+    console.error(err);
+    toast("Hata: " + (err && err.message ? err.message : err));
+  }
 }
 
 function compareWithParent(L) {
@@ -174,7 +200,7 @@ function compareWithParent(L) {
 }
 function compareTable(a, b) {
   const lastJob = x => x.jobHistory.slice(-1)[0] || "—";
-  const sp = x => (x.npcs.find(n => n.id === x.spouse) || {}).name || "—";
+  const sp = x => ((x.npcs.find(n => n.id === x.spouse) || {}).name || "—");
   const row = (k, va, vb) => `<tr><td>${k}</td><td>${esc(va)}</td><td>${esc(vb)}</td></tr>`;
   return `<table class="cmp"><tr><th></th><th>Ana hayat</th><th>Alternatif</th></tr>
     ${row("Yaş", a.deathAge ?? a.age, b.deathAge ?? b.age)}
@@ -192,7 +218,7 @@ function renderLives() {
     <div class="row">
       <span>${esc(l.name ? l.name + " " + l.surname : "İsimsiz")} · ${l.age} yaş · ${esc(l.country || "—")}
         ${l.alt ? " · <i>alternatif</i>" : ""} ${l.alive ? " · <b>devam ediyor</b>" : ""}</span>
-      <button class="btn small" data-id="${l.id}">${l.alive ? "Devam et" : "İncele"}</button>
+      <button type="button" class="btn small" data-id="${l.id}">${l.alive ? "Devam et" : "İncele"}</button>
     </div>`).join("") || `<p class="muted">Henüz hayat yok.</p>`;
   $("panel-body").querySelectorAll("button[data-id]").forEach(b => b.onclick = () => {
     DB.activeId = b.dataset.id; saveDB();
@@ -212,6 +238,13 @@ function renderAch() {
 }
 
 /* ----- Bağlantılar ----- */
+// Kapılar tek bir dinleyiciyle yönetilir: her yeni render'da yeniden bağlama gerekmez
+$("doors").addEventListener("click", e => {
+  const b = e.target.closest(".door");
+  if (!b || b.disabled || busy) return;
+  pressDoor(b, +b.dataset.i);
+});
+
 $("btn-new").onclick = newLife;
 $("btn-continue").onclick = () => renderGame();
 $("btn-lives").onclick = renderLives;
