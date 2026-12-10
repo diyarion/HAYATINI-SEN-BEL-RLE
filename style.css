@@ -70,3 +70,8 @@ h1{font-size:clamp(2.2rem,8vw,4rem);letter-spacing:.2em;text-align:center;margin
 .row.on{color:var(--pink)}
 .bio li{margin:6px 0;line-height:1.5}
 #people-body .card{margin-bottom:10px}
+/* --- dokunmatik düzeltmeleri --- */
+.door{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.door:disabled{cursor:default;opacity:.85}
+.door.opened{pointer-events:none}
+button{touch-action:manipulation}
