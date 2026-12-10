@@ -65,22 +65,21 @@ function logEntry(L, kind, text, ref = null, age = L.age) {
   L.log.push({ age, cal: L.birthYear + age, kind, text, ref });
 }
 
-/* ----- NPC'ler ----- */
+/* ----- NPC yardımcıları: isimler ülkeye ve cinsiyete göre ----- */
 function person(L, r, role, sex) {
   const s = sex || (r() < 0.5 ? "k" : "e");
-  return { role, sex: s, name: pick(r, NAMES[cultOf(L.country)][s]) };
+  return { role, sex: s, name: pick(r, namesOf(L.country)[s]) };
 }
-
 // spec: { role, sex, name, surname, age, bond, trust, tag, job }
 function makeNpc(L, spec) {
   const id = "n" + L.npcSeq++;
   const r = rngFor(L.seed, id);
-  const cult = cultOf(L.country);
+  const N = namesOf(L.country);
   const sex = spec.sex || (r() < 0.5 ? "k" : "e");
   const n = {
     id, role: spec.role, sex,
-    name: spec.name || pick(r, NAMES[cult][sex]),
-    surname: spec.surname || pick(r, NAMES[cult].last),
+    name: spec.name || pick(r, N[sex]),
+    surname: spec.surname || pick(r, N.last),
     age: spec.age ?? (L.age + rint(r, -3, 3)),
     status: "active", leftAge: null, job: spec.job || null,
     warmth: rint(r, 20, 95), temper: rint(r, 10, 90), honesty: rint(r, 20, 95), ambition: rint(r, 10, 95),
@@ -183,7 +182,8 @@ function createLife(seed) {
   return L;
 }
 
-/* ----- Sahne üretimi: aynı durum her zaman aynı sahneyi verir ----- */
+
+/* ----- Sahne üretimi: doğum sorularında her seferinde 3 seçenek havuzdan seçilir ----- */
 function sceneFor(L) {
   if (inSetup(L)) {
     const step = L.plan[L.setupIdx];
@@ -195,7 +195,7 @@ function sceneFor(L) {
       };
     }
     const v = SETUP_VARIANTS[step.cat][step.v];
-    return { tag: step.cat, setup: true, text: v.q[L.style] || v.q.soru, doors: shuffle(v.doors, r) };
+    return { tag: step.cat, setup: true, text: v.q[L.style] || v.q.soru, doors: shuffle(v.pool, r).slice(0, 3) };
   }
   const r = rngFor(L.seed, "turn" + L.turn);
   if (L.pendingRare) {
@@ -277,12 +277,13 @@ function applyFx(L, fx) {
   }
 }
 
-/* ----- Doğum sonu: setup bitince ailenin yaratılması ----- */
+/* ----- Doğum sonu: oyuncunun adı ve ailesi ülkeye göre ----- */
 function finishBirth(L) {
   const r = rngFor(L.seed, "birth");
-  const c = getCountry(L.country), B = L.birth, cult = c.cult;
-  L.name = pick(r, NAMES[cult][L.sex]);
-  L.surname = pick(r, NAMES[cult].last);
+  const c = getCountry(L.country), B = L.birth;
+  const N = namesOf(L.country);
+  L.name = pick(r, N[L.sex]);
+  L.surname = pick(r, N.last);
   L.city = `${pick(r, PLACES[B.place])}, ${L.country}`;
   L.money = B.econ * 1200 + c.econ * 150;
   L.stats.stress = clamp(L.stats.stress + (1 - B.econ) * 8);
