@@ -1,8 +1,8 @@
-/* ===== ÇEKİRDEK MOTOR: yardımcılar, kayıt, doğum, olaylar, yıl ilerletme, ölüm, alternatif kader ===== */
-
+/* ===== ÇEKİRDEK MOTOR ===== */
 const $ = id => document.getElementById(id);
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 const fmt = n => Math.round(n).toLocaleString("tr-TR");
+
 function mulberry32(a) {
   return function () {
     a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -11,7 +11,11 @@ function mulberry32(a) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
 const rngFor = (seed, tag) => mulberry32(hash(seed + "|" + tag));
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 const rint = (r, a, b) => a + Math.floor(r() * (b - a + 1));
@@ -20,11 +24,13 @@ function shuffle(arr, r) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-const getCountry = n => COUNTRIES.find(c => c.name === n);
-const cultOf = n => (getCountry(n) || { cult: "western" }).cult;
+
+const getCountry = n => COUNTRIES.find(c => c.name === n) || COUNTRIES[0];
+const namesOf = n => NAMES_BY_COUNTRY[n] || NAMES_BY_COUNTRY["Türkiye"];
 const calYear = L => L.birthYear + L.age;
-const stageOf = age => STAGES.find(s => age >= s[0] && age <= s[1])[2];
+const stageOf = age => (STAGES.find(s => age >= s[0] && age <= s[1]) || STAGES[STAGES.length - 1])[2];
 const inSetup = L => L.setupIdx < L.plan.length - 1;
+const activeOf = (L, role) => L.npcs.filter(n => n.role === role && n.status === "active");
 
 function worldEcon(y) { let m = 1; WORLD.forEach(w => { if (w.econ && y >= w.y && y <= w.y + 3) m *= w.econ; }); return m; }
 function worldTech(y) { let m = 1; WORLD.forEach(w => { if (w.tech && y >= w.y) m *= w.tech; }); return Math.min(m, 1.3); }
@@ -65,11 +71,12 @@ function logEntry(L, kind, text, ref = null, age = L.age) {
   L.log.push({ age, cal: L.birthYear + age, kind, text, ref });
 }
 
-/* ----- NPC yardımcıları: isimler ülkeye ve cinsiyete göre ----- */
+/* ----- NPC'ler ----- */
 function person(L, r, role, sex) {
   const s = sex || (r() < 0.5 ? "k" : "e");
   return { role, sex: s, name: pick(r, namesOf(L.country)[s]) };
 }
+
 // spec: { role, sex, name, surname, age, bond, trust, tag, job }
 function makeNpc(L, spec) {
   const id = "n" + L.npcSeq++;
@@ -91,11 +98,10 @@ function makeNpc(L, spec) {
   if (spec.tag !== false) remember(L, { tag: spec.tag || "tanisma", text: `${n.name} hayatına girdi (${ROLE_LABEL[n.role]}).`, npc: n.id });
   return n;
 }
-function leave(L, n, why) {
+function leave(L, n) {
   n.status = "left";
   n.leftAge = L.age;
   if (L.spouse === n.id) L.spouse = null;
-  return why;
 }
 function adjustRel(L, v) {
   const n = activeOf(L, v.role)[0];
@@ -103,7 +109,6 @@ function adjustRel(L, v) {
   n.bond = clamp(n.bond + (v.bond || 0));
   n.trust = clamp(n.trust + (v.trust || 0));
 }
-const activeOf = (L, role) => L.npcs.filter(n => n.role === role && n.status === "active");
 
 // Her yıl NPC'ler: tartışma, barışma, ayrılık, boşanma, vefat
 function npcYear(L, rng) {
@@ -136,7 +141,7 @@ function npcYear(L, rng) {
   return notes;
 }
 
-/* ----- Doğum planı: her hayat için farklı sıra, farklı sorular ----- */
+/* ----- Doğum planı: her hayat için farklı sıra ----- */
 const REQ = ["econ", "pedu", "place", "sib"];
 const OPT = ["temper", "hobby", "health", "pet", "grand"];
 const eligible = (cat, age) => SETUP_VARIANTS[cat].map((v, i) => i).filter(i => age >= SETUP_VARIANTS[cat][i].age[0] && age <= SETUP_VARIANTS[cat][i].age[1]);
@@ -182,19 +187,19 @@ function createLife(seed) {
   return L;
 }
 
-
-/* ----- Sahne üretimi: doğum sorularında her seferinde 3 seçenek havuzdan seçilir ----- */
+/* ----- Sahne üretimi: aynı durum her zaman aynı sahneyi verir ----- */
 function sceneFor(L) {
   if (inSetup(L)) {
     const step = L.plan[L.setupIdx];
     const r = rngFor(L.seed, "setup" + L.setupIdx);
     if (step.cat === "country") {
       return {
-        tag: "ulke", setup: true, text: INTRO[L.style],
+        tag: "ulke", setup: true, text: INTRO[L.style] || INTRO.soru,
         doors: shuffle(COUNTRIES, r).slice(0, 3).map(c => D(c.name, { country: c.name }, `Yolculuğun ${c.name} topraklarında başladı.`))
       };
     }
-    const v = SETUP_VARIANTS[step.cat][step.v];
+    const v = SETUP_VARIANTS[step.cat] && SETUP_VARIANTS[step.cat][step.v];
+    if (!v) throw new Error(`Doğum sorusu bulunamadı: ${step.cat}`);
     return { tag: step.cat, setup: true, text: v.q[L.style] || v.q.soru, doors: shuffle(v.pool, r).slice(0, 3) };
   }
   const r = rngFor(L.seed, "turn" + L.turn);
@@ -241,7 +246,7 @@ function runSchedules(L) {
   return notes;
 }
 
-/* ----- Etki uygulama: her seçim karakteri gerçekten değiştirir ----- */
+/* ----- Etki uygulama ----- */
 function applyFx(L, fx) {
   for (const k in fx) {
     const v = fx[k];
@@ -255,7 +260,7 @@ function applyFx(L, fx) {
     else if (k === "country") {
       L.country = v;
       if (!L.countriesLived.includes(v)) L.countriesLived.push(v);
-      L.city = `Büyük bir şehir, ${v}`;
+      if (!L.city || L.city.startsWith("Büyük bir şehir")) L.city = `Büyük bir şehir, ${v}`;
     }
     else if (k === "birth") Object.assign(L.birth, v);
     else if (k === "flag") L.flags[v] = true;
@@ -277,14 +282,15 @@ function applyFx(L, fx) {
   }
 }
 
-/* ----- Doğum sonu: oyuncunun adı ve ailesi ülkeye göre ----- */
+/* ----- Doğum sonu: ad, aile, şehir ----- */
 function finishBirth(L) {
   const r = rngFor(L.seed, "birth");
   const c = getCountry(L.country), B = L.birth;
   const N = namesOf(L.country);
+  const places = PLACES[B.place] || PLACES[1];
   L.name = pick(r, N[L.sex]);
   L.surname = pick(r, N.last);
-  L.city = `${pick(r, PLACES[B.place])}, ${L.country}`;
+  L.city = `${pick(r, places)}, ${L.country}`;
   L.money = B.econ * 1200 + c.econ * 150;
   L.stats.stress = clamp(L.stats.stress + (1 - B.econ) * 8);
   L.stats.confidence = clamp(L.stats.confidence + (B.econ - 1) * 5);
@@ -308,137 +314,4 @@ function economyYear(L, cal) {
   if (L.job) L.money += L.job.base * mult;
   const kids = activeOf(L, "child").length;
   L.money -= c.cost * 120 + 150 + kids * 250 + (L.flags.house ? 300 : 0);
-  if (L.money < 0) { L.stats.stress = clamp(L.stats.stress + 4); L.stats.happiness = clamp(L.stats.happiness - 3); }
-}
-
-function healthYear(L, rng) {
-  const S = L.stats;
-  S.health = clamp(S.health - (L.age > 50 ? 1 : 0) - (S.stress > 70 ? 1 : 0) + (S.stress < 30 ? 1 : 0));
-  S.stress = clamp(S.stress + (40 - S.stress) * 0.05 + (rng() - 0.5) * 4);
-  S.happiness = clamp(S.happiness + (rng() - 0.5) * 3 + (S.health - 50) / 50);
-}
-
-function rollRare(L, r) {
-  if (L.pendingRare || r() > 0.06) return null;
-  const pool = RARE.filter(x => L.age >= x.min && L.age <= x.max && !L.rareSeen.includes(x.id) && (!x.cond || x.cond(L)));
-  if (!pool.length) return null;
-  const rare = pick(r, pool);
-  L.pendingRare = rare.id;
-  L.rareSeen.push(rare.id);
-  const t = `✦ Nadir fırsat: ${rare.title}`;
-  logEntry(L, "nadir", t);
-  return t;
-}
-
-function deathRoll(L, rng) {
-  if (L.age < 80) return false;
-  const p = Math.min(1, (L.age - 79) * 0.02 + (100 - L.stats.health) / 300);
-  if (L.age >= 105 || rng() < p) {
-    L.alive = false;
-    L.deathAge = L.age;
-    L.deathCause = L.stats.health < 40 ? "uzun süren sağlık sorunları" : L.age >= 90 ? "yaşlılığa bağlı doğal nedenler" : "beklenmedik bir hastalık";
-    const t = `${L.age} yaşında hayatını tamamladın (${L.deathCause}).`;
-    logEntry(L, "ölüm", t);
-    remember(L, { tag: "olum", text: t, major: true });
-    return true;
-  }
-  return false;
-}
-
-function advanceYears(L, n) {
-  const notes = [];
-  for (let k = 0; k < n && L.alive; k++) {
-    L.age++;
-    L.npcs.forEach(p => { if (p.status === "active") p.age++; });
-    const rng = rngFor(L.seed, "yr" + L.age);
-    const cal = calYear(L);
-    const w = WORLD.find(x => x.y === cal);
-    if (w) {
-      notes.push(w.text);
-      logEntry(L, "dünya", w.text);
-      if (w.happy) L.stats.happiness = clamp(L.stats.happiness + w.happy);
-    }
-    notes.push(...npcYear(L, rng));
-    economyYear(L, cal);
-    if (L.age === 65 && L.job) {
-      L.job = null; L.flags.retired = true;
-      const t = "Emekli oldun.";
-      notes.push(t);
-      logEntry(L, "olay", t);
-      remember(L, { tag: "emeklilik", text: t });
-    }
-    healthYear(L, rng);
-    notes.push(...runSchedules(L));
-    const rare = rollRare(L, rng);
-    if (rare) notes.push(rare);
-    deathRoll(L, rng) && notes.push("Hayatın sona erdi.");
-  }
-  return notes;
-}
-
-// Her 2-3 kararda bir yıl ilerler
-function nextStep(L) {
-  L.sinceBump++;
-  if (L.sinceBump < L.bumpAt) return 0;
-  L.sinceBump = 0;
-  L.bumpAt = rint(rngFor(L.seed, "bump" + L.turn), 2, 3);
-  return 1;
-}
-
-/* ----- Seçimi uygula: oyun ve alternatif kader aynı fonksiyonu kullanır ----- */
-function applyChoice(L, idx) {
-  const sc = sceneFor(L);
-  const door = sc.doors[idx];
-  if (!door) return null;
-  if (sc.setup) L.age = L.plan[L.setupIdx].age;
-
-  const origin = sc.from ? lastMem(L, sc.from) : null;
-  applyFx(L, door.fx);
-  const m = remember(L, {
-    tag: door.tag || sc.tag, text: door.result,
-    origin: origin ? origin.id : null,
-    major: !!sc.major || !!door.major, regret: door.regret, win: door.win
-  });
-  if (door.delay) L.sched.push({ at: L.age + door.delay.after, text: door.delay.text, fx: door.delay.fx || {}, tag: door.delay.tag || "gecikmeli", origin: m.id });
-  L.choices.push({ idx, label: door.label, result: door.result, age: L.age, cal: calYear(L), setup: !!sc.setup, memId: m.id });
-  logEntry(L, "seçim", `${door.label} → ${door.result}`, m.id);
-
-  let notes = [];
-  if (sc.setup) {
-    L.setupIdx++;
-    if (!inSetup(L)) notes = finishBirth(L);
-  } else {
-    if (sc.rare) L.pendingRare = null;
-    else if (sc.id) { L.lastSeen[sc.id] = L.turn; L.recent = [...L.recent, sc.id].slice(-5); }
-    if (sc.once && sc.id) L.used.push(sc.id);
-    L.turn++;
-    notes = advanceYears(L, nextStep(L));
-  }
-  return { text: door.result, notes };
-}
-
-/* ----- Alternatif kader ----- */
-function replayTo(L, k) {
-  const t = createLife(L.seed);
-  for (let i = 0; i < k && t.alive; i++) applyChoice(t, L.choices[i].idx);
-  return t;
-}
-function forkLife(L, k, idx) {
-  const t = replayTo(L, k);
-  if (!t.alive) return null;
-  if (!sceneFor(t).doors[idx]) return null;
-  applyChoice(t, idx);
-  t.id = `${L.seed}-alt${k}-${Date.now().toString(36)}`;
-  t.alt = { parent: L.id, fork: k };
-  remember(t, { tag: "alternatif", text: `Alternatif kader: ${k + 1}. kararda farklı bir yol seçtin.`, major: true });
-  return t;
-}
-
-/* ----- Yeni hayat ----- */
-function newLife() {
-  const seed = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const L = createLife(seed);
-  DB.lives.push(L);
-  DB.activeId = L.id;
-  saveDB();
-}
+  if (L.money
