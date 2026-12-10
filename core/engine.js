@@ -9,10 +9,18 @@ const STAT_LABELS = { health: "Sağlık", happiness: "Mutluluk", confidence: "Ö
 // Hayata özgü doğum planı: ülke her zaman ilk; diğerleri seed'e göre karışır
 function makeSetupPlan(seed) {
   const r = rngFor(seed, "plan");
-  const req = ["econ", "pedu", "place", "sib"];
-  const extra = shuffle(["temper", "hobby", "health", "pet", "school", "grand"], r).slice(0, rint(r, 1, 2));
-  const cats = shuffle([...req, ...extra], r);
-  return [{ cat: "country" }, ...cats.map(c => ({ cat: c, v: rint(r, 0, SETUP_VARIANTS[c].length - 1) }))];
+  const left = shuffle([...REQUIRED_SETUP, ...shuffle(OPTIONAL_SETUP, r).slice(0, rint(r, 2, 3))], r);
+  const steps = [{ cat: "country", age: 0, v: 0 }];
+  let age = 0, asked = 0, bump = rint(r, 2, 3), guard = 0;
+  while (left.length && guard++ < 200) {
+    const idx = left.findIndex(c => eligible(c, age).length > 0);
+    if (idx === -1) { age++; asked = 0; bump = rint(r, 2, 3); continue; }
+    const cat = left.splice(idx, 1)[0];
+    steps.push({ cat, age, v: pick(r, eligible(cat, age)) });
+    if (++asked >= bump) { age++; asked = 0; bump = rint(r, 2, 3); }
+  }
+  steps.push({ cat: "end", age });
+  return steps;
 }
 const planOf = L => L.setupPlan || (L.setupPlan = makeSetupPlan(L.seed));
 const inSetup = L => L.setup < planOf(L).length;
