@@ -65,15 +65,47 @@ const COUNTRIES = [
 ];
 
 /* ----- İsim havuzları ----- */
-const NAMES = {
-  tr: { k: ["Elif", "Ayşe", "Zeynep", "Defne", "Ece", "Merve", "Selin", "Irmak"], e: ["Emre", "Mert", "Ahmet", "Kaan", "Yiğit", "Arda", "Can", "Burak"], last: ["Yılmaz", "Kaya", "Demir", "Şahin", "Çelik", "Aydın", "Öztürk", "Koç"] },
-  nordic: { k: ["Ingrid", "Astrid", "Freja", "Saga", "Linnea", "Maja"], e: ["Erik", "Lars", "Olaf", "Sven", "Mikkel", "Einar"], last: ["Lindqvist", "Hansen", "Berg", "Johansson", "Nilsen", "Koskinen"] },
-  western: { k: ["Clara", "Lea", "Julia", "Marie", "Hannah", "Sophie"], e: ["Lucas", "Paul", "Leon", "Tom", "Felix", "Jonas"], last: ["Müller", "Martin", "Dubois", "Rossi", "Brown", "Wagner"] },
-  latin: { k: ["Sofia", "Valentina", "Camila", "Lucía", "Mariana", "Isabel"], e: ["Mateo", "Santiago", "Diego", "Gabriel", "Nicolás", "Rafael"], last: ["Silva", "Costa", "Gómez", "Ramírez", "Oliveira", "Torres"] },
-  mena: { k: ["Leyla", "Nour", "Yasmin", "Layla", "Maryam", "Rana"], e: ["Omar", "Karim", "Yusuf", "Amir", "Hassan", "Reza"], last: ["Haddad", "Mansour", "Karimi", "Nasser", "Rahimi", "Sayed"] },
-  african: { k: ["Amara", "Zawadi", "Naledi", "Ama", "Thandi", "Wanjiru"], e: ["Kofi", "Tendai", "Jabari", "Chinedu", "Sipho", "Kamau"], last: ["Okafor", "Mwangi", "Dlamini", "Mensah", "Abebe", "Ndlovu"] },
-  asian: { k: ["Yuki", "Haruka", "Mina", "Linh", "Ayu", "Sakura"], e: ["Kenji", "Ren", "Hiroshi", "Minh", "Ravi", "Arjun"], last: ["Sato", "Tanaka", "Kim", "Nguyen", "Sharma", "Suzuki"] }
+/* ===== ÜLKEYE ÖZEL İSİMLER: k = kadın, e = erkek, last = soyadı ===== */
+const NAMES_BY_COUNTRY = {
+  "Japonya": { k: ["Yuki", "Haruka", "Sakura", "Mio", "Aoi", "Hana"], e: ["Kenji", "Ren", "Haruto", "Daiki", "Sota", "Hiroshi"], last: ["Sato", "Tanaka", "Suzuki", "Watanabe", "Takahashi", "Kobayashi"] },
+  "Norveç": { k: ["Ingrid", "Solveig", "Kari", "Astrid", "Maren", "Liv"], e: ["Erik", "Magnus", "Lars", "Henrik", "Eirik", "Olav"], last: ["Hansen", "Johansen", "Berg", "Nilsen", "Lie", "Haugen"] },
+  "Brezilya": { k: ["Mariana", "Beatriz", "Larissa", "Juliana", "Camila", "Fernanda"], e: ["Lucas", "Gabriel", "Rafael", "Mateus", "Felipe", "Bruno"], last: ["Silva", "Souza", "Oliveira", "Santos", "Pereira", "Almeida"] },
+  "Almanya": { k: ["Anna", "Lena", "Hannah", "Sophie", "Mia", "Lea"], e: ["Lukas", "Jonas", "Felix", "Paul", "Leon", "Tim"], last: ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Becker"] },
+  "Kanada": { k: ["Emma", "Olivia", "Chloe", "Madison", "Sarah", "Zoe"], e: ["Liam", "Ethan", "Noah", "Mason", "Logan", "Jacob"], last: ["Tremblay", "Roy", "Gagnon", "Smith", "Wilson", "MacDonald"] },
+  "Hindistan": { k: ["Priya", "Ananya", "Kavya", "Meera", "Diya", "Ishita"], e: ["Arjun", "Rohan", "Aditya", "Vikram", "Rahul", "Karan"], last: ["Sharma", "Patel", "Singh", "Gupta", "Iyer", "Reddy"] },
+  "Mısır": { k: ["Nour", "Salma", "Yasmin", "Hoda", "Mariam", "Dina"], e: ["Omar", "Youssef", "Karim", "Hassan", "Mostafa", "Ahmed"], last: ["Mahmoud", "Ibrahim", "Abdelaziz", "Fouad", "Saad", "Kamel"] },
+  "Nijerya": { k: ["Chioma", "Ngozi", "Adaeze", "Amina", "Funke", "Ifeoma"], e: ["Chinedu", "Emeka", "Tunde", "Ibrahim", "Obinna", "Segun"], last: ["Okafor", "Adeyemi", "Eze", "Balogun", "Nwosu", "Okonkwo"] },
+  "Arjantin": { k: ["Valentina", "Lucía", "Julieta", "Agustina", "Martina", "Sofía"], e: ["Santiago", "Mateo", "Tomás", "Joaquín", "Nicolás", "Facundo"], last: ["González", "Rodríguez", "Fernández", "López", "Martínez", "Díaz"] },
+  "Güney Kore": { k: ["Ji-woo", "Seo-yeon", "Min-ji", "Ha-eun", "Su-bin", "Yuna"], e: ["Min-jun", "Seo-jun", "Ji-hoon", "Hyun-woo", "Dong-hyun", "Tae-yang"], last: ["Kim", "Lee", "Park", "Choi", "Jung", "Kang"] },
+  "İsveç": { k: ["Elsa", "Freja", "Maja", "Ebba", "Alice", "Wilma"], e: ["Oscar", "Hugo", "Lukas", "William", "Axel", "Viktor"], last: ["Andersson", "Johansson", "Karlsson", "Nilsson", "Lindberg", "Eriksson"] },
+  "Meksika": { k: ["Valeria", "Regina", "Ximena", "Daniela", "Renata", "Fernanda"], e: ["Santiago", "Emiliano", "Leonardo", "Diego", "Andrés", "Sebastián"], last: ["Hernández", "García", "Ramírez", "Morales", "Reyes", "Cruz"] },
+  "Kenya": { k: ["Wanjiru", "Njeri", "Akinyi", "Achieng", "Wambui", "Nyambura"], e: ["Kamau", "Otieno", "Kipchoge", "Mutua", "Omondi", "Kiptoo"], last: ["Mwangi", "Kiplagat", "Odhiambo", "Wekesa", "Cheruiyot", "Njoroge"] },
+  "Vietnam": { k: ["Linh", "Mai", "Thu", "Hương", "Lan", "Ngọc"], e: ["Minh", "Tuấn", "Hùng", "Đức", "Anh", "Nam"], last: ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ"] },
+  "Fransa": { k: ["Camille", "Léa", "Chloé", "Manon", "Inès", "Jade"], e: ["Louis", "Gabriel", "Arthur", "Hugo", "Raphaël", "Léo"], last: ["Martin", "Bernard", "Dubois", "Moreau", "Laurent", "Lefèvre"] },
+  "İtalya": { k: ["Giulia", "Sofia", "Aurora", "Chiara", "Martina", "Alice"], e: ["Francesco", "Alessandro", "Leonardo", "Lorenzo", "Matteo", "Andrea"], last: ["Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano"] },
+  "İspanya": { k: ["Lucía", "Carmen", "Paula", "Irene", "Marta", "Elena"], e: ["Hugo", "Pablo", "Álvaro", "Daniel", "Adrián", "Javier"], last: ["García", "Fernández", "Martínez", "Sánchez", "López", "Gómez"] },
+  "Portekiz": { k: ["Beatriz", "Inês", "Leonor", "Mariana", "Carolina", "Matilde"], e: ["João", "Tomás", "Duarte", "Miguel", "Rodrigo", "Gonçalo"], last: ["Silva", "Santos", "Ferreira", "Pereira", "Costa", "Rodrigues"] },
+  "Polonya": { k: ["Zofia", "Maja", "Julia", "Hanna", "Oliwia", "Amelia"], e: ["Jan", "Antoni", "Franciszek", "Jakub", "Mikołaj", "Piotr"], last: ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kamiński", "Lewandowski"] },
+  "Yeni Zelanda": { k: ["Charlotte", "Ruby", "Mia", "Olivia", "Aria", "Ivy"], e: ["Oliver", "Jack", "Hunter", "Cooper", "Logan", "Lucas"], last: ["Smith", "Williams", "Wilson", "Taylor", "Brown", "Walker"] },
+  "Avustralya": { k: ["Charlotte", "Chloe", "Sienna", "Grace", "Ruby", "Mia"], e: ["Oliver", "Noah", "Jack", "William", "Ethan", "Lachlan"], last: ["Smith", "Jones", "Williams", "Brown", "Taylor", "Wilson"] },
+  "Endonezya": { k: ["Siti", "Dewi", "Ayu", "Putri", "Sari", "Rina"], e: ["Budi", "Agus", "Rizky", "Andi", "Fajar", "Wayan"], last: ["Pratama", "Wijaya", "Saputra", "Hidayat", "Kusuma", "Santoso"] },
+  "Peru": { k: ["Lucía", "Valeria", "Camila", "Rosa", "Ana", "Sofía"], e: ["Mateo", "Diego", "Sebastián", "Luis", "José", "Carlos"], last: ["Quispe", "Huamán", "Flores", "Rojas", "Vargas", "Mamani"] },
+  "Şili": { k: ["Antonia", "Javiera", "Constanza", "Florencia", "Catalina", "Isidora"], e: ["Benjamín", "Matías", "Vicente", "Joaquín", "Agustín", "Martín"], last: ["Muñoz", "Soto", "Contreras", "Araya", "Espinoza", "Silva"] },
+  "Finlandiya": { k: ["Aino", "Elina", "Sofia", "Venla", "Iida", "Minttu"], e: ["Eino", "Onni", "Aleksi", "Matias", "Leo", "Joonas"], last: ["Virtanen", "Korhonen", "Mäkinen", "Nieminen", "Lehtonen", "Laine"] },
+  "Güney Afrika": { k: ["Thandiwe", "Naledi", "Lerato", "Zanele", "Anele", "Kagiso"], e: ["Sipho", "Themba", "Thabo", "Lwazi", "Mandla", "Sizwe"], last: ["Dlamini", "Nkosi", "Mokoena", "Naidoo", "Botha", "Mahlangu"] },
+  "Filipinler": { k: ["Maria", "Angel", "Kristine", "Jasmine", "Bea", "Patricia"], e: ["Juan", "Miguel", "Jose", "Carlo", "Paolo", "Luis"], last: ["Santos", "Reyes", "Cruz", "Bautista", "Dela Cruz", "Garcia"] },
+  "Tayland": { k: ["Nok", "Ploy", "Fah", "Mali", "Pim", "Noon"], e: ["Somchai", "Arthit", "Nattapong", "Kritsada", "Tanawat", "Phum"], last: ["Srisuk", "Chaiyasit", "Phongsakdi", "Thongchai", "Wongsa", "Boonmee"] },
+  "İran": { k: ["Leyla", "Parisa", "Sara", "Nazanin", "Mahsa", "Yasmin"], e: ["Reza", "Ali", "Amir", "Arash", "Mohammad", "Sina"], last: ["Karimi", "Rahimi", "Mohammadi", "Hosseini", "Ahmadi", "Moradi"] },
+  "Türkiye": { k: ["Elif", "Ayşe", "Zeynep", "Defne", "Ece", "Merve"], e: ["Emre", "Mert", "Ahmet", "Kaan", "Yiğit", "Arda"], last: ["Yılmaz", "Kaya", "Demir", "Şahin", "Çelik", "Aydın"] },
+  "Etiyopya": { k: ["Almaz", "Tigist", "Hiwot", "Selam", "Meron", "Bethlehem"], e: ["Abel", "Dawit", "Yonas", "Biniyam", "Henok", "Samuel"], last: ["Tadesse", "Bekele", "Girma", "Alemu", "Haile", "Kebede"] },
+  "Macaristan": { k: ["Lilla", "Zsófia", "Hanna", "Luca", "Emma", "Eszter"], e: ["Máté", "Bence", "Levente", "Dániel", "Ádám", "Péter"], last: ["Nagy", "Kovács", "Tóth", "Szabó", "Horváth", "Varga"] },
+  "Romanya": { k: ["Maria", "Ioana", "Elena", "Ana", "Andreea", "Cristina"], e: ["Andrei", "Alexandru", "Mihai", "Radu", "Stefan", "Vlad"], last: ["Popescu", "Ionescu", "Popa", "Dumitru", "Stan", "Gheorghe"] },
+  "Kolombiya": { k: ["Valentina", "Mariana", "Sara", "Daniela", "Laura", "Juliana"], e: ["Santiago", "Sebastián", "Samuel", "Mateo", "Felipe", "Andrés"], last: ["Gómez", "Rodríguez", "Martínez", "Ruiz", "Herrera", "Castro"] },
+  "Danimarka": { k: ["Ida", "Freja", "Astrid", "Emma", "Alberte", "Clara"], e: ["Noah", "Lucas", "William", "Oscar", "Mikkel", "Christian"], last: ["Jensen", "Nielsen", "Hansen", "Pedersen", "Andersen", "Christensen"] }
 };
+
+// Ülke için isim havuzu. Bulunamazsa Türkiye havuzu kullanılır.
+const namesOf = country => NAMES_BY_COUNTRY[country] || NAMES_BY_COUNTRY["Türkiye"];
 
 // Şehir tipleri: 0 küçük yer, 1 orta şehir, 2 büyük şehir
 const PLACES = {
