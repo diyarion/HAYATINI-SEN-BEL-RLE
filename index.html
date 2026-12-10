@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ÜÇ KAPI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg"></div>
+<main>
+  <section id="menu" class="screen active">
+    <h1>ÜÇ KAPI</h1>
+    <p class="sub">Bir hayatın hikâyesi</p>
+    <div class="menu-btns">
+      <button class="btn" data-act="new">Yeni hayat</button>
+      <button class="btn ghost" data-act="continue" id="btn-continue">Devam et</button>
+      <button class="btn ghost" data-act="lives">Hayatlarım</button>
+      <button class="btn ghost" data-act="ach">Başarımlar</button>
+      <button class="btn ghost" data-act="save">Kaydet</button>
+      <button class="btn ghost" data-act="export">Dışa aktar</button>
+      <button class="btn ghost" data-act="import">İçe aktar</button>
+      <input type="file" id="import-file" accept=".json" hidden>
+    </div>
+    <p id="menu-info" class="sub"></p>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="topbar">
+      <span><b id="g-age"></b> · <span id="g-stage"></span></span>
+      <span class="links">
+        <button class="link" data-act="people">Kişiler</button>
+        <button class="link" data-act="timeline">Zaman çizelgesi</button>
+        <button class="link" data-act="save">Kaydet</button>
+        <button class="link" data-act="menu">Menü</button>
+      </span>
+    </div>
+    <div class="layout">
+      <aside id="side" class="panel"></aside>
+      <div class="center">
+        <p id="scene" class="scene"></p>
+        <div id="result" class="result hidden">
+          <p id="result-text"></p>
+          <button class="btn" data-act="continue-turn">Devam et</button>
+        </div>
+        <div id="doors" class="doors"></div>
+      </div>
+      <aside id="history" class="panel"></aside>
+    </div>
+  </section>
+
+  <section id="report" class="screen">
+    <div id="report-body" class="panel"></div>
+    <div class="menu-btns">
+      <button class="btn ghost" data-act="timeline">Zaman çizelgesi</button>
+      <button class="btn ghost" data-act="people">Kişiler</button>
+      <button class="btn ghost" data-act="fork">Alternatif kader</button>
+      <button class="btn" data-act="new">Yeni hayat</button>
+      <button class="btn ghost" data-act="menu">Menü</button>
+    </div>
+  </section>
+
+  <section id="sub" class="screen">
+    <h2 id="sub-title"></h2>
+    <div id="sub-body" class="panel"></div>
+    <div class="menu-btns"><button class="btn ghost" data-act="back">Geri</button></div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/bio.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
