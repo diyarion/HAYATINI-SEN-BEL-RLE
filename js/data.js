@@ -1,13 +1,15 @@
-/* ===== VERİ: ülkeler, isimler, meslekler, doğum soruları, olaylar, nadir olaylar, dünya ===== */
+/* ===== VERİ ===== */
 
-// Kapı tanımı. fx: etkiler. result: sonuç metni. o: tag, regret, win, delay
+// Kapı tanımı: etiket, etkiler, sonuç metni, opsiyonel etiket/gecikme/pişmanlık/kazanım
 const D = (label, fx, result, o = {}) => Object.assign({ label, fx: fx || {}, result }, o);
+// Doğum sorusu kapısı: sadece doğum özelliklerini değiştirir
+const O = (label, birth, result) => D(label, { birth }, result);
 
 const STAT_KEYS = ["health", "happiness", "confidence", "intelligence", "discipline", "courage", "empathy", "social", "stress"];
 const STAT_LABELS = { health: "Sağlık", happiness: "Mutluluk", confidence: "Özgüven", intelligence: "Zekâ", discipline: "Disiplin", courage: "Cesaret", empathy: "Empati", social: "Sosyal beceri", stress: "Stres" };
 const STAGES = [[0, 5, "Doğum"], [6, 12, "Çocukluk"], [13, 17, "Ergenlik"], [18, 25, "Gençlik"], [26, 40, "Yetişkinlik"], [41, 55, "Olgunluk"], [56, 79, "Yaşlılık"], [80, 999, "Son Kapı"]];
 const ROLE_LABEL = { parent: "Ebeveyn", sibling: "Kardeş", friend: "Arkadaş", teacher: "Öğretmen", partner: "Sevgili", spouse: "Eş", child: "Çocuk" };
-const STATUS_TR = { active: "yanında", left: "ayrıldı", dead: "vefat etti", retired: "emekli" };
+const STATUS_TR = { active: "yanında", left: "ayrıldı", dead: "vefat etti", retired: "emekli", }; 
 const GOALS = {
   parent: ["Çocuğunun güvende olmasını istiyor", "Ailenin geçimini sağlamak istiyor", "Sana başarılı olmanı istiyor"],
   sibling: ["Kendi yolunu bulmak istiyor", "Ailede kabul görmek istiyor"],
@@ -25,7 +27,7 @@ const INTRO = {
   kader: "Yaşamın ilk anı, hiçbir hatıranın olmadığı bir yerden başlıyor.\n\nHangi topraklarda ilk nefesini almak istersin?"
 };
 
-/* ----- Ülkeler: econ, edu, cost, stab = 1-10 (ayarlanabilir). cult: isim kültürü ----- */
+/* ----- Ülkeler: econ, edu, cost, stab = 1-10 (ayarlanabilir) ----- */
 const COUNTRIES = [
   { name: "Japonya", econ: 8, edu: 8, cost: 8, stab: 9, cult: "asian" },
   { name: "Norveç", econ: 9, edu: 8, cost: 9, stab: 9, cult: "nordic" },
@@ -64,8 +66,7 @@ const COUNTRIES = [
   { name: "Danimarka", econ: 9, edu: 8, cost: 9, stab: 9, cult: "nordic" }
 ];
 
-/* ----- İsim havuzları ----- */
-/* ===== ÜLKEYE ÖZEL İSİMLER: k = kadın, e = erkek, last = soyadı ===== */
+/* ----- Ülkeye özel isimler: k = kadın, e = erkek, last = soyadı ----- */
 const NAMES_BY_COUNTRY = {
   "Japonya": { k: ["Yuki", "Haruka", "Sakura", "Mio", "Aoi", "Hana"], e: ["Kenji", "Ren", "Haruto", "Daiki", "Sota", "Hiroshi"], last: ["Sato", "Tanaka", "Suzuki", "Watanabe", "Takahashi", "Kobayashi"] },
   "Norveç": { k: ["Ingrid", "Solveig", "Kari", "Astrid", "Maren", "Liv"], e: ["Erik", "Magnus", "Lars", "Henrik", "Eirik", "Olav"], last: ["Hansen", "Johansen", "Berg", "Nilsen", "Lie", "Haugen"] },
@@ -104,17 +105,14 @@ const NAMES_BY_COUNTRY = {
   "Danimarka": { k: ["Ida", "Freja", "Astrid", "Emma", "Alberte", "Clara"], e: ["Noah", "Lucas", "William", "Oscar", "Mikkel", "Christian"], last: ["Jensen", "Nielsen", "Hansen", "Pedersen", "Andersen", "Christensen"] }
 };
 
-// Ülke için isim havuzu. Bulunamazsa Türkiye havuzu kullanılır.
-const namesOf = country => NAMES_BY_COUNTRY[country] || NAMES_BY_COUNTRY["Türkiye"];
-
-// Şehir tipleri: 0 küçük yer, 1 orta şehir, 2 büyük şehir
+/* ----- Şehir tipleri: 0 küçük yer, 1 orta şehir, 2 büyük şehir ----- */
 const PLACES = {
   0: ["Küçük bir kasaba", "Sahil köyü", "Dağ köyü"],
-  1: ["Orta ölçekli bir şehir", "Sanayi kenti"],
+  1: ["Orta ölçekli bir şehir", "Sanayi kenti", "Sahil kenti"],
   2: ["Büyük bir şehir", "Metropol merkezi"]
 };
 
-/* ----- Meslekler: edu = gereken eğitim seviyesi (0-4), base = yıllık temel maaş ----- */
+/* ----- Meslekler: edu = gereken eğitim (0-4), base = yıllık temel maaş ----- */
 const JOBS = [
   { title: "Çiftçi", base: 600, edu: 0 }, { title: "Tezgâhtar", base: 700, edu: 0 },
   { title: "Şoför", base: 850, edu: 1 }, { title: "Aşçı", base: 800, edu: 1 }, { title: "Usta", base: 900, edu: 1 },
@@ -130,7 +128,7 @@ const JOBS = [
 const jobsFor = edu => JOBS.filter(j => j.edu <= edu + 1);
 const pickJob = (L, r) => { const j = pick(r, jobsFor(L.edu)); return { title: j.title, base: j.base }; };
 
-/* ----- Dünya: takvim yılına göre ----- */
+/* ----- Dünya: takvim yılına göre olaylar ----- */
 const WORLD = [
   { y: 1999, text: "Dünya genelinde ekonomik dalgalanmalar baş gösterdi.", econ: 0.95 },
   { y: 2001, text: "Küresel bir kriz piyasaları sarstı.", econ: 0.9 },
@@ -141,9 +139,7 @@ const WORLD = [
   { y: 2030, text: "Yeni enerji ve dijital ekonomi büyümeye başladı.", econ: 1.05 }
 ];
 
-/* ===== DOĞUM SORULARI: her soru için birden çok seçenek havuzu; her oyunda 3'ü seçilir ===== */
-const O = (label, birth, result) => D(label, { birth }, result);
-
+/* ===== DOĞUM SORULARI: her soru için havuz; oyunda her seferinde 3 seçenek seçilir ===== */
 const SETUP_VARIANTS = {
   econ: [
     { age: [0, 3],
@@ -167,7 +163,6 @@ const SETUP_VARIANTS = {
         O("Bayramda bile sadelikle yetindik", { econ: 0 }, "Sade bayramlar sana değerin ne olduğunu öğretti.")
       ] }
   ],
-
   pedu: [
     { age: [0, 2],
       q: { soru: "Anne ve babanın eğitim seviyesi nasıl?", hikaye: "Evde bir soruyu kime sorardın?", kader: "Ailenin bilgisi sana hangi kapıyı aralardı?" },
@@ -190,7 +185,6 @@ const SETUP_VARIANTS = {
         O("Kendi kendine kitap okurdun", { pedu: 2 }, "Erken yaşta okumayı kendin öğrendin.")
       ] }
   ],
-
   place: [
     { age: [0, 2],
       q: { soru: "Yaşadığın yer büyük şehir mi, küçük bir yer mi?", hikaye: "Pencereden baktığında ne görürdün?", kader: "Hangi sokaklar seni büyüttü?" },
@@ -213,7 +207,6 @@ const SETUP_VARIANTS = {
         O("Apartmanda kimseyle konuşmazdık", { place: 2 }, "Yalnızlık bazen şehrin içinde de hissedilebiliyordu.")
       ] }
   ],
-
   sib: [
     { age: [0, 2],
       q: { soru: "Kaç kardeşin var?", hikaye: "Evin kapısı çalındığında kim koşardı?", kader: "Hayatına kimler yön verdi?" },
@@ -236,7 +229,6 @@ const SETUP_VARIANTS = {
         O("Kardeşimle sürekli kavga ederdik", { sib: 2 }, "Kavgalar bile sana ilişki kurmayı öğretti.")
       ] }
   ],
-
   temper: [
     { age: [0, 6],
       q: { soru: "Çocukken en çok hangi özelliğin öne çıkıyordu?", hikaye: "Tanıdıklar seni ilk gördüklerinde nasıl tarif ederdi?", kader: "Hangi duygu seni ilk önce yönlendirdi?" },
@@ -268,7 +260,6 @@ const SETUP_VARIANTS = {
         D("Kazananı tebrik ederdin", { empathy: 4, social: 2 }, "Rekabeti sevmeyi değil, saygıyı öğrendin.")
       ] }
   ],
-
   hobby: [
     { age: [0, 6],
       q: { soru: "İlk yeteneğin neydi?", hikaye: "Elinle yaptığın ilk şey neydi?", kader: "Kendini ilk kez nerede özgür hissettin?" },
@@ -291,7 +282,6 @@ const SETUP_VARIANTS = {
         D("Mutfakta anneme yardım ederdim", { discipline: 3, empathy: 3 }, "Ellerinle bir şey yapmayı sevdin.")
       ] }
   ],
-
   health: [
     { age: [0, 6],
       q: { soru: "Çocukluğun sağlık açısından nasıl geçti?", hikaye: "Ailenin doktora gitme sıklığı nasıldı?", kader: "Bedenin sana hangi erken uyarıları verdi?" },
@@ -303,7 +293,6 @@ const SETUP_VARIANTS = {
         D("Hiçbir sorun yaşamadın, çok hareketliydin", { health: 6, happiness: 2 }, "Bedenin seni hep ileri taşıdı.")
       ] }
   ],
-
   pet: [
     { age: [1, 6],
       q: { soru: "Evde bir hayvanın var mıydı?", hikaye: "Kapıda seni kim karşılardı?", kader: "Hangi canlı seni sessizce sakinleştirirdi?" },
@@ -314,7 +303,6 @@ const SETUP_VARIANTS = {
         D("Balık ve kuşlar vardı", { empathy: 2, intelligence: 1 }, "Küçük canlılarla büyümek seni sabırlı yaptı.")
       ] }
   ],
-
   grand: [
     { age: [0, 6],
       q: { soru: "Büyükannen ya da büyükbaban seni nasıl büyüttü?", hikaye: "Onların evinde hangi kokuyu hatırlarsın?", kader: "Hangi bilgelik sana onlardan kaldı?" },
@@ -326,8 +314,9 @@ const SETUP_VARIANTS = {
       ] }
   ]
 };
+
 /* ===== OLAYLAR ===== */
-// min/max: yaş aralığı. w: ağırlık. once: bir hayatta bir kez. from: kaynak hafıza etiketi (kelebek etkisi)
+// min/max: yaş aralığı. w: ağırlık. once: hayatta bir kez. from: kaynak etiketi (kelebek etkisi). cond: koşul
 const EVENTS = [
   { id: "yeni_kardes", min: 3, max: 8, once: true,
     build(L, r) {
@@ -467,7 +456,7 @@ const EVENTS = [
     } },
 
   { id: "cocuk", min: 24, max: 42, w: 1, major: true,
-    cond: L => activeOf(L, "spouse").length > 0 && activeOf(L, "child").length < 3,
+    cond: L => !!L.spouse && activeOf(L, "child").length < 3,
     build(L, r) {
       const c = { ...person(L, r, "child"), age: 0 };
       return { text: "Hayatında yeni bir çocuk için zaman gelmiş gibi görünüyor. Bu büyük bir karar.", doors: [
@@ -505,169 +494,4 @@ const EVENTS = [
         D("Harcamalarını kıs ve bekle", { stress: 4, discipline: 4 }, "Sıkı bir dönem geçirdin, ama birikimlerinin büyük kısmı korundu.", { tag: "kriz_bekle" }),
         D("Riskli bir yatırıma gir", { money: win ? 3000 : -2500, stress: win ? -3 : 10 },
           win ? "Yatırım kazandırdı. Cesaretin karşılığını aldı." : "Yatırım ters gitti. Birikimlerinin bir kısmını kaybettin.", { tag: "kriz_yatirim", win }),
-        D("Aileye danış", { social: 3, empathy: 3, stress: 2 }, "Aileden destek aldın. Birlikte zor dönemi atlattınız.", { tag: "kriz_aile" })
-      ] };
-    } },
-
-  { id: "saglik_bulgu", min: 40, max: 80, w: 0.8,
-    build() {
-      return { text: "Yapılan kontrolde ciddi olmayan ama dikkat gerektiren bir bulgu çıktı.", doors: [
-        D("Hemen tedaviye başla", { health: 5, money: -600, stress: -2 }, "Tedavi süreci başladı. Vücudun karşılık veriyor.", { tag: "tedavi" }),
-        D("Ertele", { health: -6, stress: -2 }, "Bir süre erteledin. Bu sana pahalıya mal olabilir.",
-          { tag: "erteledi", regret: true, delay: { after: 5, text: "Erteleme yüzünden bulgu ilerledi.", fx: { health: -5, stress: 4 }, tag: "saglik_kotu" } }),
-        D("Yaşam tarzını değiştir", { health: 5, discipline: 4 }, "Beslenme ve uyku düzenini değiştirdin.", { tag: "yasam_degisti" })
-      ] };
-    } },
-
-  { id: "eski_dost", min: 40, max: 79, w: 0.8,
-    cond: L => activeOf(L, "friend").length > 0,
-    build(L) {
-      const f = activeOf(L, "friend")[0];
-      return { text: `Yıllar önce tanıdığın ${f.name} yeniden karşına çıktı.`, doors: [
-        D("Eski dostlukla yeniden başla", { rel: { role: "friend", bond: 15, trust: 10 } }, `${f.name} ile eski günleri konuştunuz.`, { tag: "dost_barisma" }),
-        D("Eski anlaşmazlığı hatırlat", { rel: { role: "friend", bond: -10, trust: -15 }, stress: 6 }, "Konuşma gerginleşti ve aranız soğudu.", { tag: "dost_kirgin" }),
-        D("Yeni bir iş fikri konuş", { money: 1200, confidence: 3, rel: { role: "friend", bond: 5 } }, `${f.name} ile ortak bir fikir üzerine konuştunuz.`, { tag: "dost_is" })
-      ] };
-    } },
-
-  { id: "yeniden_karsilasma", min: 41, max: 70, w: 0.9,
-    cond: L => L.npcs.some(n => n.role === "friend" && n.status === "left"),
-    build(L) {
-      const f = L.npcs.find(n => n.role === "friend" && n.status === "left");
-      return { text: `Bir zamanlar ayrıldığın ${f.name} yeniden seninle iletişime geçti. Eski dostluğunu yeniden kurmak ister misin?`, doors: [
-        D("Yeniden bir araya gel", { revive: { id: f.id } }, `${f.name} ile yeniden dost olduğunuzu hissettin.`, { tag: "yeniden_dost", win: true }),
-        D("Geçmişi geride bırak", { happiness: 2 }, "Geçmişi bırakmak sana hafiflik getirdi.", { tag: "gecmis_birakti" }),
-        D("Sadece bir mesaj at", { empathy: 3, social: 2 }, "Kısa bir mesajla kapıyı aralık bıraktın.", { tag: "mesaj" })
-      ] };
-    } },
-
-  { id: "ebeveyn_bakim", min: 50, max: 75, w: 0.9,
-    cond: L => activeOf(L, "parent").length > 0,
-    build(L) {
-      const p = activeOf(L, "parent")[0];
-      return { text: `${p.name} ciddi bir sağlık sorunu yaşıyor. Ona nasıl destek olacağına sen karar vereceksin.`, doors: [
-        D("Yanında kal", { rel: { role: "parent", bond: 10, trust: 6 }, stress: 8 }, "Yanında kaldın. Yorucu ama anlamlı bir dönemdi.", { tag: "bakim" }),
-        D("Uzaktan destek ol", { money: -500, rel: { role: "parent", bond: -2 } }, "Maddi destek verdin ama zamanın kısıtlıydı.", { tag: "uzaktan" }),
-        D("Bakım merkezi seç", { money: -1200, stress: -2 }, "Bakım merkezi bir çözüm oldu, ama aile tartışması sürdü.",
-          { tag: "bakim_merkezi", delay: { after: 3, text: "Bakım süreci ailede tartışmalara neden oluyor.", fx: { stress: 4 }, tag: "bakim_tartisma" } })
-      ] };
-    } },
-
-  { id: "torun", min: 56, max: 79, w: 1,
-    cond: L => activeOf(L, "child").length > 0,
-    build(L, r) {
-      const c = pick(r, activeOf(L, "child"));
-      return { text: `${c.name} bir bebek sahibi olmuş. Yeni bir torun hayatına yeni bir anlam katıyor.`, doors: [
-        D("Torununla vakit geçir", { happiness: 6, stress: -4 }, "Torunun gülüşü yorgunluğunu unutturdu.", { tag: "torun_ziyaret" }),
-        D("Biraz mesafe koy", { happiness: -3, rel: { role: "child", bond: -6 } }, "Mesafe koymak bazı şeyleri zorlaştırdı.", { tag: "torun_mesafe" }),
-        D("Ailenin yanında ol", { social: 3, empathy: 4, rel: { role: "child", bond: 5 } }, "Aileye destek olmak yeni bir denge kazandırdı.", { tag: "torun_destek" })
-      ] };
-    } },
-
-  { id: "emeklilik", min: 60, max: 70, once: true,
-    build() {
-      return { text: "Emeklilik hayatına girdin. Bu dönemi nasıl değerlendireceksin?", doors: [
-        D("Uzun bir seyahate çık", { money: -1000, happiness: 6 }, "Yıllardır hayalini kurduğun yolculuğa çıktın.", { tag: "seyahat" }),
-        D("Gençlere mentor ol", { social: 5, confidence: 3 }, "Deneyimlerini gençlerle paylaştın.", { tag: "mentor" }),
-        D("Sakin bir ritim seç", { health: 4, stress: -4 }, "Sabah yürüyüşleri ve kitaplarla sakin bir düzen kurdun.", { tag: "dinlenme" })
-      ] };
-    } }
-];
-
-// Hiçbir olay uymazsa çıkan dolgu
-const FALLBACK = {
-  id: "gunluk",
-  build(L) {
-    if (L.age <= 6) return { text: "Sıradan bir gün. Oyun oynamak için bol zamanın var.", doors: [
-      D("Parkta oyun oyna", { health: 2, happiness: 3 }, "Parkta koşup oynadın.", { tag: "park" }),
-      D("Resim çiz", { empathy: 2, happiness: 2 }, "Renklerle uğraştın, ailen resmini duvara astı.", { tag: "resim" }),
-      D("Erken uyu", { health: 2, stress: -2 }, "İyi bir uyku seni dinlendirdi.", { tag: "uyku" })
-    ] };
-    return { text: "Sıradan bir gün. Hayatının akışında kısa bir sessizlik.", doors: [
-      D("Bir kitap oku", { intelligence: 2, stress: -3 }, "Sayfalar arasında kendine bir yer açtın.", { tag: "kitap" }),
-      D("Arkadaşlarınla buluş", { social: 3, happiness: 3 }, "Güzel bir akşam geçirdin.", { tag: "bulusma" }),
-      D("Erken yat ve kendine bak", { health: 2, discipline: 2 }, "Yorgunluğun biraz azaldı.", { tag: "dinlenme" })
-    ] };
-  }
-};
-
-/* ===== NADİR OLAYLAR: yalnızca koşullar sağlanırsa çıkar ===== */
-const RARE = [
-  { id: "kayip_firsat", title: "Yıllar önce kaçırdığın bir fırsat yeniden önünde", min: 25, max: 60,
-    cond: L => L.mem.some(m => m.regret),
-    build(L) {
-      const m = L.mem.find(x => x.regret);
-      return { text: `Yıllar önce "${m.text}" dediğin o fırsat yeniden önüne çıktı. Bu kez farklı bir kapı açılıyor.`, doors: [
-        D("Fırsatı değerlendir", { money: 2000, confidence: 5, stress: 4 }, "Bu kez kendinden emin adım attın.", { tag: "ikinci_sans", win: true }),
-        D("Geçmişi geride bırak", { happiness: 3 }, "Geçmişi bırakmak sana hafiflik getirdi.", { tag: "gecmis_birakti" })
-      ] };
-    } },
-
-  { id: "yarisma", title: "Bölgesel bir yarışmada derece", min: 8, max: 16,
-    cond: L => L.stats.intelligence >= 55 || !!L.flags.music || !!L.flags.competition,
-    build() {
-      return { text: "Bölgesel bir yarışma için kayıt yaptırman isteniyor.", doors: [
-        D("Yarışmaya katıl", { courage: 5, confidence: 6 }, "Yarışmada derece aldın. Bu başarı seni gururlandırdı.", { tag: "yarisma_derece", win: true }),
-        D("Kayıt yaptırma", { stress: -2 }, "Yarışmaya girmedin. Bu kararın nedeni sana ait.", { tag: "yarisma_atla" })
-      ] };
-    } },
-
-  { id: "sanatci", title: "Sokakta tanınmış bir sanatçıyla tesadüfi karşılaşma", min: 18, max: 35,
-    cond: L => !!L.flags.music || !!L.flags.art,
-    build(L, r) {
-      const m = { ...person(L, r, "friend"), age: L.age + rint(r, 10, 20) };
-      return { text: `Bir akşam, şehirde tanınan bir sanatçı ${m.name} seninle sohbet etmeye başladı ve bir atölyeye davet etti.`, doors: [
-        D("Atölyeye katıl", { npc: { ...m, bond: 55, trust: 55, tag: "sanatci" }, confidence: 6, courage: 4 }, "Atölyede yeni bir çevre ve yeni fırsatlar buldun.", { tag: "atolye", win: true }),
-        D("Teklifi nazikçe reddet", { stress: 1 }, "Teklifi reddettin. Bu kapı kapandı.", { tag: "atolye_red", regret: true })
-      ] };
-    } },
-
-  { id: "kahramanlik", title: "Yangından birini kurtarma fırsatı", min: 18, max: 60,
-    cond: L => L.stats.courage >= 70,
-    build() {
-      return { text: "Komşu binada yangın çıktı ve içeride biri mahsur kaldı.", doors: [
-        D("Hemen müdahale et", { courage: 8, health: -4, confidence: 8 }, "İnsanı kurtardın. Haberlerde adın geçti.", { tag: "kahraman", win: true }),
-        D("İtfaiyeyi bekle", { stress: 4 }, "İtfaiye geldi. Sonunda herkes sağ kurtuldu.", { tag: "itfaiye" })
-      ] };
-    } },
-
-  { id: "miras", title: "Yurt dışından beklenmedik bir miras", min: 30, max: 75,
-    cond: L => L.country !== "Türkiye",
-    build(L, r) {
-      const amt = rint(r, 3000, 15000);
-      return { text: "Hiç tanımadığın bir akraban yurt dışından bir miras bırakmış.", doors: [
-        D("Mirası kabul et", { money: amt }, `${fmt(amt)} birimlik miras hesabına geçti.`, { tag: "miras_kabul", win: true }),
-        D("Mirası paylaş", { money: Math.round(amt / 2), empathy: 6 }, "Yarısını aileyle paylaştın. Huzurun arttı.", { tag: "miras_paylas" })
-      ] };
-    } },
-
-  { id: "eski_ogretmen", title: "Eski bir öğretmenin iş önerisi", min: 25, max: 55,
-    cond: L => L.mem.some(m => m.tag === "ogretmen_ilgi"),
-    build(L) {
-      const t = L.npcs.find(n => n.role === "teacher");
-      const name = t ? t.name : "Eski öğretmenin";
-      return { text: `${name} seni hatırladı ve yeni bir iş önerisi getirdi.`, doors: [
-        D("Öneriyi kabul et", { money: 900, confidence: 5, rel: { role: "teacher", bond: 10 } }, "Öğretmeninle yeniden bir araya geldin.", { tag: "ogretmen_is", win: true }),
-        D("Düşüneceğini söyle", { stress: 2 }, "Düşünmek için zaman istedin.", { tag: "ogretmen_dusun" })
-      ] };
-    } }
-];
-
-/* ===== BAŞARIMLAR ===== */
-const ACHIEVEMENTS = [
-  { id: "first", t: "İlk hayatını tamamladın", test: L => !L.alive },
-  { id: "reach80", t: "80 yaşına ulaştın", test: L => L.age >= 80 },
-  { id: "long", t: "100 yaşını gördün", test: L => L.age >= 100 },
-  { id: "short", t: "Hayatını 30 yaşın altında tamamladın", test: L => !L.alive && L.age < 30 },
-  { id: "countries3", t: "Üç farklı ülkede yaşadın", test: L => L.countriesLived.length >= 3 },
-  { id: "business", t: "Kendi işini kurdun", test: L => !!L.flags.business },
-  { id: "rich", t: "Büyük servet elde ettin", test: L => L.money >= 50000 },
-  { id: "family", t: "Ailenle güçlü bir bağ kurdun", test: L => activeOf(L, "parent").some(n => n.trust >= 85) },
-  { id: "solo", t: "Hiç evlenmeden hayatını tamamladın", test: L => !L.alive && !L.spouse },
-  { id: "rare", t: "Nadir bir olayla karşılaştın", test: L => L.rareSeen.length > 0 },
-  { id: "ten", t: "On hayat yaşadın", test: () => DB.lives.length >= 10 },
-  { id: "hard", t: "Zor koşullardan başarıya ulaştın", secret: true, test: L => L.birth.econ === 0 && L.money >= 20000 },
-  { id: "loyal", t: "Üç yakın dost edindin", secret: true, test: L => activeOf(L, "friend").filter(n => n.trust >= 80).length >= 3 },
-  { id: "hero", t: "Bir kahramanlık yaptın", secret: true, test: L => L.mem.some(m => m.tag === "kahraman") },
-  { id: "alt", t: "Alternatif bir kader yarattın", secret: true, test: L => !!L.alt }
-];
+        D("Aileye danış", { social: 3, empathy: 3,
