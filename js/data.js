@@ -141,100 +141,191 @@ const WORLD = [
   { y: 2030, text: "Yeni enerji ve dijital ekonomi büyümeye başladı.", econ: 1.05 }
 ];
 
-/* ===== DOĞUM SORULARI: her kategori kendi yaş aralığında ===== */
+/* ===== DOĞUM SORULARI: her soru için birden çok seçenek havuzu; her oyunda 3'ü seçilir ===== */
+const O = (label, birth, result) => D(label, { birth }, result);
+
 const SETUP_VARIANTS = {
   econ: [
-    { age: [0, 3], q: { soru: "Ailenin ekonomik durumu nasıl?", hikaye: "Evde para konuşulduğunda sesler nasıl değişirdi?", kader: "Kapının ardındaki hayat sana neyi öğretti?" }, doors: [
-      D("Maddi açıdan rahat bir aile", { birth: { econ: 2 } }, "Büyürken ihtiyacın olan neredeyse her şey vardı."),
-      D("Ortalama gelirli bir aile", { birth: { econ: 1 } }, "Ne lüks ne yoksulluk; dengeli bir evde büyüdün."),
-      D("Maddi zorluklarla mücadele eden bir aile", { birth: { econ: 0 } }, "Erken yaşta paranın değerini öğrendin.")
-    ] },
-    { age: [3, 6], q: { soru: "Bayramlarda ne alınırdı?", hikaye: "Bayram sabahı en çok neyi beklerdin?", kader: "Bir bayram hediyesi sana neyi hatırlatırdı?" }, doors: [
-      D("Bayramda her şey alınırdı", { birth: { econ: 2 } }, "Bayramlar bolluk ve neşe içindeydi."),
-      D("Bütçe sınırlıydı ama mutluyduk", { birth: { econ: 1 } }, "Sınırlı imkânlarla bile güzel anılar biriktirdin."),
-      D("Bayram bile sadelikle geçerdi", { birth: { econ: 0 } }, "Sade bayramlar sana değerin ne olduğunu öğretti.")
-    ] }
+    { age: [0, 3],
+      q: { soru: "Ailenin ekonomik durumu nasıl?", hikaye: "Evde para konuşulduğunda sesler nasıl değişirdi?", kader: "Kapının ardındaki hayat sana neyi öğretti?" },
+      pool: [
+        O("Maddi açıdan rahat bir aile", { econ: 2 }, "Büyürken ihtiyacın olan neredeyse her şey vardı."),
+        O("Ortalama gelirli bir aile", { econ: 1 }, "Ne lüks ne yoksulluk; dengeli bir evde büyüdün."),
+        O("Maddi zorluklarla mücadele eden bir aile", { econ: 0 }, "Erken yaşta paranın değerini öğrendin."),
+        O("Babanın işi iyiydi ama her şey tek maaşla dönüyordu", { econ: 1 }, "Tek gelir bazen yetiyor, bazen yetmiyordu."),
+        O("Tatil yapardınız ama birikim yoktu", { econ: 2 }, "Bolluk vardı ama geleceğe dair güvence yoktu; bunu sonra fark ettin."),
+        O("Her ay sonu borçla geçiniyordunuz", { econ: 0 }, "Borç kelimesi evde sık duyulurdu.")
+      ] },
+    { age: [2, 6],
+      q: { soru: "Evde bütçe nasıl yönetiliyordu?", hikaye: "Ay sonu geldiğinde evde nasıl bir hava olurdu?", kader: "Her ay sonu, hayat sana hangi sınavı verirdi?" },
+      pool: [
+        O("Her ayın bir planı vardı, bütçe dengedeydi", { econ: 2 }, "Planlı bir evde büyüdün; düzen sana sakinlik verdi."),
+        O("Bazen eksik kalıyordu ama idare ediliyordu", { econ: 1 }, "Dengeler zaman zaman bozuldu, ama aile birlikte toparladı."),
+        O("Her ay sonu bir kriz gibiydi", { econ: 0 }, "Para kaygısı evin havasını sürekli etkiledi."),
+        O("Annen işini bırakıp evde yaşadı, babanın maaşı yeterdi", { econ: 1 }, "Annenin sabrı ve dikkati evin düzenini tuttu."),
+        O("Bayramda her şey alınırdı", { econ: 2 }, "Bayramlar bolluk ve neşe içindeydi."),
+        O("Bayramda bile sadelikle yetindik", { econ: 0 }, "Sade bayramlar sana değerin ne olduğunu öğretti.")
+      ] }
   ],
+
   pedu: [
-    { age: [0, 2], q: { soru: "Anne ve babanın eğitim seviyesi nasıl?", hikaye: "Evde bir soruyu kime sorardın?", kader: "Ailenin bilgisi sana hangi kapıyı aralardı?" }, doors: [
-      D("İkisi de üniversite mezunu", { birth: { pedu: 3 } }, "Evde kitaplar ve merak hep vardı."),
-      D("Biri lise, diğeri ortaokul", { birth: { pedu: 2 } }, "Sorular soruluyor, cevaplar aranıyordu."),
-      D("Eğitimleri kısa sürdü", { birth: { pedu: 0 } }, "Sorularının çoğu cevapsız kaldı; yine de merakın sönmedi.")
-    ] },
-    { age: [3, 6], q: { soru: "Akşamları sana masal okuyan kimdi?", hikaye: "Yatmadan önce evde hangi sesler olurdu?", kader: "Uykudan önce hangi hikâyeyi dinlerdin?" }, doors: [
-      D("Her akşam kitap okunurdu", { birth: { pedu: 3 } }, "Akşamlar hikâyelerle geçerdi."),
-      D("Ara sıra, çoğu zaman yorgun ailem okurdu", { birth: { pedu: 2 } }, "Bazen masal, bazen sadece sessizlik vardı."),
-      D("Kitap pek yoktu, ama sohbet vardı", { birth: { pedu: 1 } }, "Sohbetler sıcaktı; kitaplar biraz azdı.")
-    ] }
+    { age: [0, 2],
+      q: { soru: "Anne ve babanın eğitim seviyesi nasıl?", hikaye: "Evde bir soruyu kime sorardın?", kader: "Ailenin bilgisi sana hangi kapıyı aralardı?" },
+      pool: [
+        O("İkisi de üniversite mezunu", { pedu: 3 }, "Evde kitaplar ve merak hep vardı."),
+        O("Biri lise, diğeri ortaokul", { pedu: 2 }, "Sorular soruluyor, cevaplar aranıyordu."),
+        O("Eğitimleri kısa sürdü", { pedu: 0 }, "Sorularının çoğu cevapsız kaldı; yine de merakın sönmedi."),
+        O("Annen öğretmendi", { pedu: 3 }, "Her konuyu bir hikâye gibi anlatan biriyle büyüdün."),
+        O("Babanın eğitimi yarım kaldı ama çok okurdu", { pedu: 2 }, "Kendi kendine öğrenmek evde normaldi."),
+        O("İkisi de okul yıllarını erken bıraktı", { pedu: 0 }, "Okul seni çoğu zaman kendi başına bıraktı.")
+      ] },
+    { age: [3, 6],
+      q: { soru: "Akşamları sana masal okuyan kimdi?", hikaye: "Yatmadan önce evde hangi sesler olurdu?", kader: "Uykudan önce hangi hikâyeyi dinlerdin?" },
+      pool: [
+        O("Her akşam kitap okunurdu", { pedu: 3 }, "Akşamlar hikâyelerle geçerdi."),
+        O("Ara sıra, çoğu zaman yorgun ailem okurdu", { pedu: 2 }, "Bazen masal, bazen sadece sessizlik vardı."),
+        O("Kitap pek yoktu ama sohbet vardı", { pedu: 1 }, "Sohbetler sıcaktı; kitaplar biraz azdı."),
+        O("Büyükannen masallar anlatırdı", { pedu: 1 }, "Masalları kendi kafanda yeniden kurardın."),
+        O("Televizyon her şeyin yerini tutardı", { pedu: 0 }, "Hikâye dinlemek yerine ekranla büyüdün."),
+        O("Kendi kendine kitap okurdun", { pedu: 2 }, "Erken yaşta okumayı kendin öğrendin.")
+      ] }
   ],
+
   place: [
-    { age: [0, 2], q: { soru: "Yaşadığın yer büyük şehir mi, küçük bir yer mi?", hikaye: "Pencereden baktığında ne görürdün?", kader: "Hangi sokaklar seni büyüttü?" }, doors: [
-      D("Büyük şehir", { birth: { place: 2 } }, "Şehrin gürültüsü ve fırsatları hayatının parçası oldu."),
-      D("Orta ölçekli şehir", { birth: { place: 1 } }, "Hem sakin hem hareketli bir yerdi."),
-      D("Küçük bir kasaba", { birth: { place: 0 } }, "Herkesin birbirini tanıdığı bir yerde büyüdün.")
-    ] },
-    { age: [3, 6], q: { soru: "Mahallende seni kimler tanırdı?", hikaye: "Mahallende kimler seni selamlardı?", kader: "Yolda sana kim gülümserdi?" }, doors: [
-      D("Kimse tanımazdı; şehir çok kalabalıktı", { birth: { place: 2 } }, "Kalabalıkta kendi yerini bulmayı öğrendin."),
-      D("Birkaç tanıdığımız vardı", { birth: { place: 1 } }, "Küçük bir çevren vardı, ama geniş değildi."),
-      D("Mahallenin herkesini tanırdım", { birth: { place: 0 } }, "Herkes birbirine bağlıydı; her şey bilinirdi.")
-    ] }
+    { age: [0, 2],
+      q: { soru: "Yaşadığın yer büyük şehir mi, küçük bir yer mi?", hikaye: "Pencereden baktığında ne görürdün?", kader: "Hangi sokaklar seni büyüttü?" },
+      pool: [
+        O("Büyük şehir", { place: 2 }, "Şehrin gürültüsü ve fırsatları hayatının parçası oldu."),
+        O("Orta ölçekli şehir", { place: 1 }, "Hem sakin hem hareketli bir yerdi."),
+        O("Küçük bir kasaba", { place: 0 }, "Herkesin birbirini tanıdığı bir yerde büyüdün."),
+        O("Sahil kenti", { place: 1 }, "Deniz kokusu her sabah pencereden gelirdi."),
+        O("Dağ köyü", { place: 0 }, "Doğa her yönde etrafındaydı."),
+        O("Sanayi kenti", { place: 1 }, "Fabrika sesleri ve yoğun bir iş hayatı vardı.")
+      ] },
+    { age: [3, 6],
+      q: { soru: "Mahallende seni kimler tanırdı?", hikaye: "Mahallende kimler seni selamlardı?", kader: "Yolda sana kim gülümserdi?" },
+      pool: [
+        O("Kimse tanımazdı; şehir çok kalabalıktı", { place: 2 }, "Kalabalıkta kendi yerini bulmayı öğrendin."),
+        O("Birkaç tanıdığımız vardı", { place: 1 }, "Küçük bir çevren vardı, ama geniş değildi."),
+        O("Mahallenin herkesini tanırdım", { place: 0 }, "Herkes birbirine bağlıydı; her şey bilinirdi."),
+        O("Bakkalın amcası seni her gün selamlardı", { place: 1 }, "Küçük bir selam bile güne iyi başlamanı sağladı."),
+        O("Komşular sık sık kapıyı çalardı", { place: 0 }, "Kapılar hep açıktı, sınırlar belirsizdi."),
+        O("Apartmanda kimseyle konuşmazdık", { place: 2 }, "Yalnızlık bazen şehrin içinde de hissedilebiliyordu.")
+      ] }
   ],
+
   sib: [
-    { age: [0, 2], q: { soru: "Kaç kardeşin var?", hikaye: "Evin kapısı çalındığında kim koşardı?", kader: "Hayatına kimler yön verdi?" }, doors: [
-      D("Yok, tek çocuğum", { birth: { sib: 0 } }, "Ev sadece sana ait gibiydi."),
-      D("Bir ağabey ya da abla", { birth: { sib: 1 } }, "Büyük bir kardeşin seni yönlendirdi."),
-      D("İki büyük kardeş", { birth: { sib: 2 } }, "Kalabalık ve gürültülü bir evde büyüdün.")
-    ] },
-    { age: [3, 6], q: { soru: "Kardeşinle oda paylaşıyor muydunuz?", hikaye: "Kardeşinle en çok ne zaman oynardın?", kader: "Evde seni en çok kim korurdu?" }, doors: [
-      D("Ayrı bir odam vardı", { birth: { sib: 0 } }, "Kendi köşen sana huzur verdi."),
-      D("Bir kardeşle aynı odadaydık", { birth: { sib: 1 } }, "Paylaşmak sana erken yaşta sabır öğretti."),
-      D("İki büyük kardeşle aynı odadaydık", { birth: { sib: 2 } }, "Evde hep bir sesin ve hareketin içindeydin.")
-    ] }
+    { age: [0, 2],
+      q: { soru: "Kaç kardeşin var?", hikaye: "Evin kapısı çalındığında kim koşardı?", kader: "Hayatına kimler yön verdi?" },
+      pool: [
+        O("Yok, tek çocuğum", { sib: 0 }, "Ev sadece sana ait gibiydi."),
+        O("Bir ağabey ya da abla", { sib: 1 }, "Büyük bir kardeşin seni yönlendirdi."),
+        O("İki büyük kardeş", { sib: 2 }, "Kalabalık ve gürültülü bir evde büyüdün."),
+        O("Bir küçük kardeş", { sib: 1 }, "Küçük bir kardeşin seni sorumlu biri yaptı."),
+        O("Üç kardeşiz, ben ortancayım", { sib: 2 }, "Ortanca olmanın dengeleyici rolünü erken öğrendin."),
+        O("Bir kardeşim var ama uzakta büyüdü", { sib: 1 }, "Mesafe kardeşinle bağını biraz gevşetti.")
+      ] },
+    { age: [3, 6],
+      q: { soru: "Kardeşinle oda paylaşıyor muydunuz?", hikaye: "Kardeşinle en çok ne zaman oynardın?", kader: "Evde seni en çok kim korurdu?" },
+      pool: [
+        O("Ayrı bir odam vardı", { sib: 0 }, "Kendi köşen sana huzur verdi."),
+        O("Bir kardeşle aynı odadaydık", { sib: 1 }, "Paylaşmak sana erken yaşta sabır öğretti."),
+        O("İki büyük kardeşle aynı odadaydık", { sib: 2 }, "Evde hep bir sesin ve hareketin içindeydin."),
+        O("Kardeşim gece korkularımda yanımda uyurdu", { sib: 1 }, "Güven duygusunu kardeşinden aldın."),
+        O("Tek başıma oynardım, kimse yoktu", { sib: 0 }, "Hayal gücün tek başına büyüdü."),
+        O("Kardeşimle sürekli kavga ederdik", { sib: 2 }, "Kavgalar bile sana ilişki kurmayı öğretti.")
+      ] }
   ],
+
   temper: [
-    { age: [0, 6], q: { soru: "Çocukken en çok hangi özelliğin öne çıkıyordu?", hikaye: "Tanıdıklar seni ilk gördüklerinde nasıl tarif ederdi?", kader: "Hangi duygu seni ilk önce yönlendirdi?" }, doors: [
-      D("Cesurdun, her şeyi denerdin", { courage: 8 }, "Cesaretin çevrendekileri şaşırtıyordu."),
-      D("Meraklıydın, sorular bitmezdi", { intelligence: 6 }, "Merakın seni öğrenmeye sürükledi."),
-      D("Duygusaldın, herkesi kollardın", { empathy: 6, stress: 2 }, "Başkalarının duygularını hissetmek hem güzel hem yorucuydu.")
-    ] },
-    { age: [3, 6], q: { soru: "Oyun parkında ne yapardın?", hikaye: "Kum havuzunda en çok ne yapmayı severdin?", kader: "Kalabalığın içinde nerede durmayı severdin?" }, doors: [
-      D("Herkesin ortasında oyun kurardın", { social: 6 }, "Arkadaş bulmak sana kolay gelirdi."),
-      D("Köşede tek başına inşa ederdin", { intelligence: 4, social: -2 }, "Sessiz oyunlar sana düşünme alanı açtı."),
-      D("Bir arkadaşınla sessizce oynardın", { empathy: 4 }, "Az ama derin bir arkadaşlığın oldu.")
-    ] }
+    { age: [0, 6],
+      q: { soru: "Çocukken en çok hangi özelliğin öne çıkıyordu?", hikaye: "Tanıdıklar seni ilk gördüklerinde nasıl tarif ederdi?", kader: "Hangi duygu seni ilk önce yönlendirdi?" },
+      pool: [
+        D("Cesurdun, her şeyi denerdin", { courage: 8 }, "Cesaretin çevrendekileri şaşırtıyordu."),
+        D("Meraklıydın, sorular bitmezdi", { intelligence: 6 }, "Merakın seni öğrenmeye sürükledi."),
+        D("Duygusaldın, herkesi kollardın", { empathy: 6, stress: 2 }, "Başkalarının duygularını hissetmek hem güzel hem yorucuydu."),
+        D("Sakin ve dikkatliydin", { discipline: 5 }, "Dikkatli olmak seni erken yaşta olgunlaştırdı."),
+        D("Neşeliydin, herkesi güldürürdün", { social: 6, happiness: 3 }, "Neşen çevrende hep bir yer açtı."),
+        D("Utangaçtın, kalabalıktan çekinirdin", { confidence: -4, empathy: 3 }, "Sessizliğin seni derinleştirdi.")
+      ] },
+    { age: [3, 6],
+      q: { soru: "Oyun parkında ne yapardın?", hikaye: "Kum havuzunda en çok ne yapmayı severdin?", kader: "Kalabalığın içinde nerede durmayı severdin?" },
+      pool: [
+        D("Herkesin ortasında oyun kurardın", { social: 6 }, "Arkadaş bulmak sana kolay gelirdi."),
+        D("Köşede tek başına inşa ederdin", { intelligence: 4, social: -2 }, "Sessiz oyunlar sana düşünme alanı açtı."),
+        D("Bir arkadaşınla sessizce oynardın", { empathy: 4 }, "Az ama derin bir arkadaşlığın oldu."),
+        D("Salıncakta hep yüksekte olmak isterdin", { courage: 4 }, "Yüksekliği sevmek cesaretini büyüttü."),
+        D("Sürekli kaybolan oyuncakları arardın", { discipline: 3 }, "Düzen kurmayı erken öğrendin."),
+        D("Anneni ya da babanı yanından ayırmazdın", { empathy: 2, confidence: -3 }, "Bağımsızlık yavaş geldi.")
+      ] },
+    { age: [4, 6],
+      q: { soru: "Bir oyunda kaybedince ne yapardın?", hikaye: "Bir yarıştan sonra hangi tepkiyi verirdin?", kader: "Yenilgi seni nasıl sarsardı?" },
+      pool: [
+        D("Hemen tekrar denerdin", { discipline: 5 }, "Her yenilgi seni daha kararlı yaptı."),
+        D("Üzülür, bir süre kendini çekerdin", { stress: 5, happiness: -3 }, "Yenilgi uzun süre seni etkiledi."),
+        D("Gülüp geçerdin", { happiness: 4 }, "Hayatı hafif tutmayı erken öğrendin."),
+        D("Kuralları değiştirmeye çalışırdın", { courage: 3, social: -2 }, "Adil olmak senin için her zaman önemliydi."),
+        D("Kazananı tebrik ederdin", { empathy: 4, social: 2 }, "Rekabeti sevmeyi değil, saygıyı öğrendin.")
+      ] }
   ],
+
   hobby: [
-    { age: [0, 6], q: { soru: "İlk yeteneğin neydi?", hikaye: "Elinle yaptığın ilk şey neydi?", kader: "Kendini ilk kez nerede özgür hissettin?" }, doors: [
-      D("Müzik: ritim ve şarkılar", { flag: "music", intelligence: 2 }, "Ritim hayatının içine girdi."),
-      D("Spor: koşmak ve zıplamak", { health: 6, courage: 3 }, "Bedenin hareket etmeyi sevdi."),
-      D("Resim: renkler ve çizgiler", { flag: "art", empathy: 2 }, "Renkler ve çizgiler kendini anlatmanın yolu oldu.")
-    ] },
-    { age: [3, 6], q: { soru: "Boş zamanlarında ne yapardın?", hikaye: "Pazar öğleden sonrası nasıl geçerdi?", kader: "Hayal kurmak için nereye giderdin?" }, doors: [
-      D("Masal kitaplarına bakardım", { intelligence: 4 }, "Sayfaların arasında kendine bir dünya kurdun."),
-      D("Dışarıda koşmak ve oynamak", { health: 4 }, "Hareket ve açık hava seni besledi."),
-      D("Hayal kurar, çizerdim", { flag: "art" }, "Hayal gücün sanatla buluştu.")
-    ] }
+    { age: [0, 6],
+      q: { soru: "İlk yeteneğin neydi?", hikaye: "Elinle yaptığın ilk şey neydi?", kader: "Kendini ilk kez nerede özgür hissettin?" },
+      pool: [
+        D("Müzik: ritim ve şarkılar", { flag: "music", intelligence: 2 }, "Ritim hayatının içine girdi."),
+        D("Spor: koşmak ve zıplamak", { health: 6, courage: 3 }, "Bedenin hareket etmeyi sevdi."),
+        D("Resim: renkler ve çizgiler", { flag: "art", empathy: 2 }, "Renkler ve çizgiler kendini anlatmanın yolu oldu."),
+        D("Dans: ritmi bedeninle hissetmek", { flag: "music", social: 3 }, "Dans, hem bedenini hem arkadaşlarını yakınlaştırdı."),
+        D("Yapboz ve bilmece", { intelligence: 5 }, "Parçaları bir araya getirmek sana zevk verdi."),
+        D("Hayvanlara bakmak", { empathy: 4, flag: "pet" }, "Bir canlıya bakmayı erken öğrendin.")
+      ] },
+    { age: [3, 6],
+      q: { soru: "Boş zamanlarında ne yapardın?", hikaye: "Pazar öğleden sonrası nasıl geçerdi?", kader: "Hayal kurmak için nereye giderdin?" },
+      pool: [
+        D("Masal kitaplarına bakardım", { intelligence: 4 }, "Sayfaların arasında kendine bir dünya kurdun."),
+        D("Dışarıda koşmak ve oynamak", { health: 4 }, "Hareket ve açık hava seni besledi."),
+        D("Hayal kurar, çizerdim", { flag: "art" }, "Hayal gücün sanatla buluştu."),
+        D("Bloklarla bir şeyler inşa ederdim", { intelligence: 3, discipline: 2 }, "Plan yapıp uygulamak erken yaşta gelişti."),
+        D("Televizyondaki çizgi filmleri izlerdim", { happiness: 3 }, "Çizgi filmler seni hep güldürdü."),
+        D("Mutfakta anneme yardım ederdim", { discipline: 3, empathy: 3 }, "Ellerinle bir şey yapmayı sevdin.")
+      ] }
   ],
+
   health: [
-    { age: [0, 6], q: { soru: "Çocukluğun sağlık açısından nasıl geçti?", hikaye: "Ailenin doktora gitme sıklığı nasıldı?", kader: "Bedenin sana hangi erken uyarıları verdi?" }, doors: [
-      D("Neredeyse hiç hastalanmadın", { health: 8 }, "Sağlıklı bir çocukluk yaşadın."),
-      D("Sık sık hastalanırdın", { health: -6, stress: 3 }, "Hastalıklar çocukluğunu gölgeledi.")
-    ] }
+    { age: [0, 6],
+      q: { soru: "Çocukluğun sağlık açısından nasıl geçti?", hikaye: "Ailenin doktora gitme sıklığı nasıldı?", kader: "Bedenin sana hangi erken uyarıları verdi?" },
+      pool: [
+        D("Neredeyse hiç hastalanmadın", { health: 8 }, "Sağlıklı bir çocukluk yaşadın."),
+        D("Sık sık hastalanırdın", { health: -6, stress: 3 }, "Hastalıklar çocukluğunu gölgeledi."),
+        D("Astım gibi bir sorunun vardı", { health: -4, discipline: 2 }, "Düzenli ilaç ve kontrol hayatının parçası oldu."),
+        D("Alerjin vardı, dikkatle beslenirdin", { health: -2, discipline: 3 }, "Dikkat etmeyi erken öğrendin."),
+        D("Hiçbir sorun yaşamadın, çok hareketliydin", { health: 6, happiness: 2 }, "Bedenin seni hep ileri taşıdı.")
+      ] }
   ],
+
   pet: [
-    { age: [1, 6], q: { soru: "Evde bir hayvanın var mıydı?", hikaye: "Kapıda seni kim karşılardı?", kader: "Hangi canlı seni sessizce sakinleştirirdi?" }, doors: [
-      D("Evet, bir köpek", { happiness: 5, empathy: 3, flag: "pet" }, "Köpeğin her gün seni karşıladı."),
-      D("Evde hayvan yoktu", { stress: 1 }, "Sessiz bir evde büyüdün.")
-    ] }
+    { age: [1, 6],
+      q: { soru: "Evde bir hayvanın var mıydı?", hikaye: "Kapıda seni kim karşılardı?", kader: "Hangi canlı seni sessizce sakinleştirirdi?" },
+      pool: [
+        D("Evet, bir köpek", { happiness: 5, empathy: 3, flag: "pet" }, "Köpeğin her gün seni karşıladı."),
+        D("Evde hayvan yoktu", { stress: 1 }, "Sessiz bir evde büyüdün."),
+        D("Bir kedi vardı", { happiness: 4, empathy: 2, flag: "pet" }, "Kedinin yanında kendini güvende hissettin."),
+        D("Balık ve kuşlar vardı", { empathy: 2, intelligence: 1 }, "Küçük canlılarla büyümek seni sabırlı yaptı.")
+      ] }
   ],
+
   grand: [
-    { age: [0, 6], q: { soru: "Büyükannen ya da büyükbaban seni nasıl büyüttü?", hikaye: "Onların evinde hangi kokuyu hatırlarsın?", kader: "Hangi bilgelik sana onlardan kaldı?" }, doors: [
-      D("Sıcak ve sevgiyle", { empathy: 5, stress: -4 }, "Onların sevgisi seni hep sakinleştirdi."),
-      D("Uzakta yaşıyorlardı", { confidence: -2 }, "Uzaklık seni bağımsız ama biraz yalnız büyüttü.")
-    ] }
+    { age: [0, 6],
+      q: { soru: "Büyükannen ya da büyükbaban seni nasıl büyüttü?", hikaye: "Onların evinde hangi kokuyu hatırlarsın?", kader: "Hangi bilgelik sana onlardan kaldı?" },
+      pool: [
+        D("Sıcak ve sevgiyle", { empathy: 5, stress: -4 }, "Onların sevgisi seni hep sakinleştirdi."),
+        D("Uzakta yaşıyorlardı", { confidence: -2 }, "Uzaklık seni bağımsız ama biraz yalnız büyüttü."),
+        D("Masallarıyla büyüdün", { intelligence: 3, happiness: 2 }, "Onların anlatımı hayal gücünü besledi."),
+        D("Sert ama adil bir büyükbaban vardı", { discipline: 4 }, "Kurallarla büyüdün, ama adaletin değerini öğrendin.")
+      ] }
   ]
 };
-
 /* ===== OLAYLAR ===== */
 // min/max: yaş aralığı. w: ağırlık. once: bir hayatta bir kez. from: kaynak hafıza etiketi (kelebek etkisi)
 const EVENTS = [
