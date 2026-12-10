@@ -1,45 +1,35 @@
-/* ===== OYUN MOTORU: doğum, seçim, yıl ilerletme, ölüm, alternatif kader ===== */
+/* ===== OYUN MOTORU: doğum planı, seçim, yıl ilerletme, ölüm, alternatif kader ===== */
 
-// Kapı tanımı. fx: etkiler, result: sonuç metni, o: tag, regret, win, delay
+// Kapı tanımı. fx: etkiler, result: sonuç metni. o: tag, regret, win, delay
 const D = (label, fx, result, o = {}) => Object.assign({ label, fx: fx || {}, result }, o);
 
-const SETUP = [
-  (L, r) => ({ id: "s0", years: 0,
-    text: "Henüz doğmadın. Henüz hiçbir şey yaşamadın. Ama birazdan vereceğin kararlar, yaşayacağın bütün hayatı değiştirecek.\n\nBu dünyada nerede doğmak isterdin?",
-    doors: shuffle(COUNTRIES, r).slice(0, 3).map(c => D(c.name, { country: c.name }, `${c.name}'da dünyaya geldin.`)) }),
-  () => ({ id: "s1", years: 0, text: "Ailenin ekonomik durumu nasıl?", doors: [
-    D("Maddi açıdan rahat bir aile", { birth: { econ: 2 } }, "Büyürken ihtiyacın olan neredeyse her şey vardı."),
-    D("Ortalama gelirli bir aile", { birth: { econ: 1 } }, "Ne lüks ne yoksulluk; dengeli bir evde büyüdün."),
-    D("Maddi zorluklarla mücadele eden bir aile", { birth: { econ: 0 } }, "Erken yaşta paranın değerini öğrendin.")
-  ] }),
-  () => ({ id: "s2", years: 0, text: "Anne ve babanın eğitim seviyesi nasıl?", doors: [
-    D("İkisi de üniversite mezunu", { birth: { pedu: 3 } }, "Evde kitaplar ve merak hep vardı."),
-    D("Biri lise, diğeri ortaokul", { birth: { pedu: 2 } }, "Sorular soruluyor, cevaplar aranıyordu."),
-    D("Eğitimleri kısa sürdü", { birth: { pedu: 0 } }, "Okul seni çoğu zaman kendi başına bıraktı.")
-  ] }),
-  () => ({ id: "s3", years: 0, text: "Yaşadığın yer büyük şehir mi, küçük bir yer mi?", doors: [
-    D("Büyük şehir", { birth: { place: 2 } }, "Şehrin gürültüsü ve fırsatları hayatının parçası oldu."),
-    D("Orta ölçekli şehir", { birth: { place: 1 } }, "Hem sakin hem hareketli bir yerdi."),
-    D("Küçük bir kasaba", { birth: { place: 0 } }, "Herkesin birbirini tanıdığı bir yerde büyüdün.")
-  ] }),
-  () => ({ id: "s4", years: 0, text: "Kaç kardeşin var?", doors: [
-    D("Yok, tek çocuğum", { birth: { sib: 0 } }, "Ev sadece sana ait gibiydi."),
-    D("Bir ağabey ya da abla", { birth: { sib: 1 } }, "Büyük bir kardeşin seni yönlendirdi."),
-    D("İki büyük kardeş", { birth: { sib: 2 } }, "Kalabalık ve gürültülü bir evde büyüdün.")
-  ] })
-];
+const STAT_KEYS = ["health", "happiness", "confidence", "intelligence", "discipline", "courage", "empathy", "social", "stress"];
+const STAT_LABELS = { health: "Sağlık", happiness: "Mutluluk", confidence: "Özgüven", intelligence: "Zekâ", discipline: "Disiplin", courage: "Cesaret", empathy: "Empati", social: "Sosyal beceri", stress: "Stres" };
+
+// Hayata özgü doğum planı: ülke her zaman ilk; diğerleri seed'e göre karışır
+function makeSetupPlan(seed) {
+  const r = rngFor(seed, "plan");
+  const req = ["econ", "pedu", "place", "sib"];
+  const extra = shuffle(["temper", "hobby", "health", "pet", "school", "grand"], r).slice(0, rint(r, 1, 2));
+  const cats = shuffle([...req, ...extra], r);
+  return [{ cat: "country" }, ...cats.map(c => ({ cat: c, v: rint(r, 0, SETUP_VARIANTS[c].length - 1) }))];
+}
+const planOf = L => L.setupPlan || (L.setupPlan = makeSetupPlan(L.seed));
+const inSetup = L => L.setup < planOf(L).length;
 
 function createLife(seed) {
   const sex = rngFor(seed, "sex")() < 0.5 ? "k" : "e";
   const r = rngFor(seed, "base");
   const L = {
     id: seed, seed, sex, name: null, surname: null, birthYear: rint(r, 1955, 2010), alt: null,
+    style: pick(rngFor(seed, "style"), STYLES),
+    setupPlan: makeSetupPlan(seed),
     alive: true, age: 0, turn: 0, setup: 0,
     birth: { econ: 1, pedu: 1, place: 1, sib: 0 },
     country: null, city: "", stats: {}, money: 0, edu: 0, job: null, jobHistory: [], countriesLived: [],
     flags: {}, npcs: [], npcSeq: 1, spouse: null,
     mem: [], memSeq: 1, sched: [], log: [], choices: [],
-    lastSeen: {}, used: [], rareSeen: [], pendingRare: null,
+    lastSeen: {}, used: [], rareSeen: [], pendingRare: null, recent: [],
     lastResult: null, deathAge: null, deathCause: null
   };
   STAT_KEYS.forEach(k => L.stats[k] = rint(r, 35, 65));
@@ -48,9 +38,20 @@ function createLife(seed) {
   return L;
 }
 
-const STAT_KEYS = ["health", "happiness", "confidence", "intelligence", "discipline", "courage", "empathy", "social", "stress"];
-const STAT_LABELS = { health: "Sağlık", happiness: "Mutluluk", confidence: "Özgüven", intelligence: "Zekâ", discipline: "Disiplin", courage: "Cesaret", empathy: "Empati", social: "Sosyal beceri", stress: "Stres" };
-const EDU_LABELS = EDU;
+// Doğum sahnesi: plandaki adıma göre üretilir. Aynı seed her zaman aynı sahneyi verir.
+function setupScene(L, idx) {
+  const step = planOf(L)[idx];
+  const r = rngFor(L.seed, "setup" + idx);
+  if (step.cat === "country") {
+    const intro = INTRO_TEXT[L.style] || INTRO_TEXT.soru;
+    return { id: "s_country", tag: "ulke", years: 0, text: intro,
+      doors: shuffle(COUNTRIES, r).slice(0, 3).map(c => D(c.name, { country: c.name }, `${c.name}'da dünyaya geldin.`)) };
+  }
+  const v = SETUP_VARIANTS[step.cat][step.v];
+  return { id: "s_" + step.cat, tag: step.cat, years: 0,
+    text: v.q[L.style] || v.q.soru,
+    doors: shuffle(v.doors, r) };
+}
 
 function finalizeBirth(L, r) {
   const c = getCountry(L.country), B = L.birth, cult = cultureOf(L.country);
@@ -104,11 +105,15 @@ function runSchedules(L) {
   return notes;
 }
 
+// Olay seçimi. Son 5 olay tekrar gelmez; mümkünse yeni bir olay seçilir.
 function pickEvent(L, r) {
-  const ok = EVENTS.filter(e => L.age >= e.minAge && L.age <= e.maxAge
+  const recent = L.recent || [];
+  const base = EVENTS.filter(e => L.age >= e.minAge && L.age <= e.maxAge
     && !(e.once && L.used.includes(e.id))
     && (L.lastSeen[e.id] === undefined || L.age - L.lastSeen[e.id] >= (e.cooldown ?? 3))
     && (!e.cond || e.cond(L)));
+  const fresh = base.filter(e => !recent.includes(e.id));
+  const ok = fresh.length ? fresh : base;
   const pool = ok.length ? ok : [FALLBACK];
   const total = pool.reduce((s, e) => s + (e.weight || 1), 0);
   let x = r() * total, ev = pool[0];
@@ -118,9 +123,8 @@ function pickEvent(L, r) {
 }
 
 function currentScene(L) {
-  const inSetup = L.setup < SETUP.length;
-  const r = rngFor(L.seed, inSetup ? "setup" + L.setup : "turn" + L.turn);
-  if (inSetup) return SETUP[L.setup](L, r);
+  if (inSetup(L)) return setupScene(L, L.setup);
+  const r = rngFor(L.seed, "turn" + L.turn);
   if (L.pendingRare) {
     const rare = RARE.find(x => x.id === L.pendingRare);
     if (rare) { const sc = rare.build(L, r); return { id: rare.id, tag: rare.id, rare: true, once: true, major: true, text: sc.text, doors: sc.doors }; }
@@ -188,10 +192,10 @@ function advanceYears(L, years) {
   return notes;
 }
 
-// Bir seçimi uygular. Hem oyun hem alternatif kader replay'i bu fonksiyonu kullanır.
+// Bir seçimi uygular. Oyun ve alternatif kader aynı fonksiyonu kullanır.
 function applyChoice(L, idx) {
-  const inSetup = L.setup < SETUP.length;
-  const tag = inSetup ? "setup" + L.setup : "turn" + L.turn;
+  const setupStep = inSetup(L);
+  const tag = setupStep ? "setup" + L.setup : "turn" + L.turn;
   const sc = currentScene(L);
   const door = sc.doors[idx];
   if (!door) return null;
@@ -205,12 +209,12 @@ function applyChoice(L, idx) {
   logEntry(L, "seçim", `${door.label} → ${door.result}`, m.id);
 
   let notes = [];
-  if (inSetup) {
+  if (setupStep) {
     L.setup++;
-    if (L.setup === SETUP.length) notes.push(finalizeBirth(L, rngFor(L.seed, "birth")));
+    if (!inSetup(L)) notes.push(finalizeBirth(L, rngFor(L.seed, "birth")));
   } else {
     if (sc.rare) L.pendingRare = null;
-    else if (sc.id) L.lastSeen[sc.id] = L.age;
+    else if (sc.id) { L.lastSeen[sc.id] = L.age; L.recent = [...(L.recent || []), sc.id].slice(-5); }
     if (sc.once && sc.id) L.used.push(sc.id);
     L.turn++;
     notes = advanceYears(L, sc.years != null ? sc.years : rint(rd, 1, 2));
@@ -218,7 +222,7 @@ function applyChoice(L, idx) {
   return { text: door.result, notes };
 }
 
-// Alternatif kader: k. seçime kadar aynı yolu tekrar oynar, sonra farklı kapıyı seçer
+// Alternatif kader: k. seçime kadar aynı yolu oynar, sonra farklı kapıyı seçer
 function replayTo(L, k) {
   const t = createLife(L.seed);
   for (let i = 0; i < k && t.alive; i++) applyChoice(t, L.choices[i]);
