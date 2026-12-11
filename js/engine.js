@@ -346,12 +346,13 @@ function rollRare(L, r) {
 }
 
 function deathRoll(L, rng) {
-  if (L.age < 80) return false;
-  const p = Math.min(1, (L.age - 79) * 0.02 + (100 - L.stats.health) / 300);
-  if (L.age >= 105 || rng() < p) {
+  if (L.age < 50) return false;
+  // doğal ölüm: 50'den sonra artar, 90 üstü çok nadir, 98'de kesin son
+  const p = (L.age - 50) * 0.0033 * (1 + (50 - L.stats.health) / 120 + Math.max(0, L.stats.stress - 60) / 200);
+  if (L.age >= 98 || rng() < Math.min(1, p)) {
     L.alive = false;
     L.deathAge = L.age;
-    L.deathCause = L.stats.health < 40 ? "uzun süren sağlık sorunları" : L.age >= 90 ? "yaşlılığa bağlı doğal nedenler" : "beklenmedik bir hastalık";
+    L.deathCause = L.stats.health < 40 ? "uzun süren sağlık sorunları" : L.age >= 90 ? "yaşlılığa bağlı doğal nedenler" : pick(rng, ["kalp krizi", "ani bir hastalık", "beklenmedik bir rahatsızlık", "uzun süren bir hastalık"]);
     const t = `${L.age} yaşında hayatını tamamladın (${L.deathCause}).`;
     logEntry(L, "ölüm", t);
     remember(L, { tag: "olum", text: t, major: true });
@@ -410,15 +411,26 @@ function applyChoice(L, idx) {
 
   const origin = sc.from ? lastMem(L, sc.from) : null;
   applyFx(L, door.fx || {});
+  // riskli kapı: sağlık yüksekse risk azalır; sonuç tekrar oynatmada da aynı çıkar
+  let resText = door.result, died = null;
+  if (door.risk && !sc.setup && rngFor(L.seed, "risk" + L.turn + "_" + idx)() < door.risk.p * (1.5 - L.stats.health / 100)) {
+    resText = door.risk.text; died = door.risk.cause;
+  }
   const m = remember(L, {
-    tag: door.tag || sc.tag, text: door.result,
+    tag: door.tag || sc.tag, text: resText,
     origin: origin ? origin.id : null,
     major: !!sc.major || !!door.major, regret: door.regret, win: door.win
   });
   if (door.delay) L.sched.push({ at: L.age + door.delay.after, text: door.delay.text, fx: door.delay.fx || {}, tag: door.delay.tag || "gecikmeli", origin: m.id });
-  L.choices.push({ idx, label: door.label, result: door.result, age: L.age, cal: calYear(L), setup: !!sc.setup, memId: m.id });
-  logEntry(L, "seçim", `${door.label} → ${door.result}`, m.id);
+  L.choices.push({ idx, label: door.label, result: resText, age: L.age, cal: calYear(L), setup: !!sc.setup, memId: m.id });
+  logEntry(L, "seçim", `${door.label} → ${resText}`, m.id);
 
+  if (died) {
+    L.alive = false; L.deathAge = L.age; L.deathCause = died;
+    const t = `${L.age} yaşında hayatını kaybettin (${died}).`;
+    logEntry(L, "ölüm", t);
+    remember(L, { tag: "olum", text: t, origin: m.id, major: true });
+  }
   let notes = [];
   if (sc.setup) {
     L.setupIdx++;
@@ -435,7 +447,7 @@ function applyChoice(L, idx) {
     L.turn++;
     notes = advanceYears(L, nextStep(L));
   }
-  return { text: door.result, notes };
+  return { text: resText, notes };
 }
 
 /* ----- Alternatif kader ----- */
