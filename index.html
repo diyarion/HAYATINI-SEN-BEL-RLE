@@ -3,254 +3,77 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>KİM YAPAR?</title>
-  <style>
-    :root {
-      --bg1: #1a2358;
-      --bg2: #0b1030;
-      --orange: #ffa823;
-      --blue: #4a63e8;
-      --ink: #0d0d0d;
-      --field: #1c2238;
-      --field-line: #3b4466;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; }
-    body {
-      background: radial-gradient(ellipse at 40% 25%, var(--bg1) 0%, var(--bg2) 55%, #060818 100%);
-      color: #fff;
-      font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
-      overflow: hidden;
-    }
-
-    /* Çapraz ince çizgi dokusu */
-    body::before {
-      content: "";
-      position: fixed; inset: 0;
-      background: repeating-linear-gradient(-55deg, rgba(255,255,255,.04) 0 1px, transparent 1px 18px);
-      pointer-events: none;
-    }
-
-    /* Üst kayan bant */
-    .ticker {
-      position: fixed; top: 0; left: 0; right: 0;
-      height: 46px;
-      background: var(--orange);
-      border-bottom: 3px solid #000;
-      overflow: hidden;
-      display: flex; align-items: center;
-      transform: rotate(-1.2deg);
-      transform-origin: left center;
-      margin-top: -6px;
-      z-index: 5;
-    }
-    .ticker-track {
-      display: flex; white-space: nowrap;
-      font-weight: 900;
-      font-size: 17px;
-      letter-spacing: .03em;
-      color: var(--ink);
-      animation: tick 28s linear infinite;
-    }
-    .ticker-track span { padding-right: 22px; }
-    @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-
-    /* Sayfa düzeni */
-    .stage {
-      position: relative;
-      height: 100%;
-      display: flex; flex-direction: column; align-items: center;
-      padding: 120px 20px 30px;
-      overflow-y: auto;
-    }
-
-    /* Başlık: kalın, köşeli, üç katmanlı gölge */
-    .logo {
-      margin: 0;
-      font-family: "Arial Black", "Impact", sans-serif;
-      font-weight: 900;
-      font-size: clamp(60px, 13vw, 128px);
-      line-height: .9;
-      text-align: center;
-      color: #fff;
-      letter-spacing: .01em;
-      text-transform: uppercase;
-      text-shadow:
-        3px 3px 0 var(--orange),
-        6px 6px 0 var(--blue),
-        9px 9px 0 #000;
-    }
-    .logo .line2 { display: block; margin-left: 22%; }
-
-    /* Slogan kutusu: turuncu, siyah yazı, hafif sola eğik */
-    .slogan {
-      margin-top: 26px;
-      background: var(--orange);
-      color: var(--ink);
-      font-weight: 700;
-      font-size: clamp(14px, 2vw, 18px);
-      padding: 9px 20px;
-      border: 2px solid var(--ink);
-      box-shadow: 4px 4px 0 var(--blue);
-      transform: rotate(-1.5deg);
-    }
-
-    /* Form */
-    .form {
-      width: 100%;
-      max-width: 620px;
-      margin-top: 34px;
-      display: flex; flex-direction: column; gap: 16px;
-    }
-    .row-name {
-      width: 100%;
-      height: 68px;
-      border-radius: 10px;
-      background: var(--field);
-      border: 2px solid var(--field-line);
-      color: #cfd6f2;
-      font: inherit;
-      font-size: 18px;
-      padding: 0 22px;
-      outline: none;
-    }
-    .row-name::placeholder { color: #aab3d6; }
-    .row-name:focus { border-color: var(--orange); }
-
-    .btn-create {
-      width: 100%;
-      height: 74px;
-      border: 0;
-      border-radius: 6px;
-      background: var(--orange);
-      color: var(--ink);
-      font-family: "Arial Black", Impact, sans-serif;
-      font-weight: 900;
-      font-size: 20px;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      cursor: pointer;
-      box-shadow: 0 8px 0 #7a4b00;
-      transform: rotate(-1deg);
-      transition: transform .08s, box-shadow .08s;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .btn-create:active { transform: rotate(-1deg) translateY(4px); box-shadow: 0 4px 0 #7a4b00; }
-
-    /* Oda kodu + katıl yan yana */
-    .join-row {
-      display: flex; gap: 14px; align-items: stretch;
-    }
-    .row-code {
-      flex: 1;
-      height: 68px;
-      border-radius: 10px;
-      background: var(--field);
-      border: 2px solid var(--field-line);
-      color: #fff;
-      font: inherit;
-      font-size: 17px;
-      letter-spacing: .3em;
-      text-transform: uppercase;
-      padding: 0 22px;
-      outline: none;
-      text-align: left;
-    }
-    .row-code::placeholder { color: #8f98c0; letter-spacing: .3em; }
-    .row-code:focus { border-color: var(--orange); }
-
-    .btn-join {
-      width: 120px;
-      height: 68px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--blue);
-      color: #fff;
-      font-family: "Arial Black", Impact, sans-serif;
-      font-weight: 900;
-      font-size: 16px;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      cursor: pointer;
-      box-shadow: 0 6px 0 #22327a;
-      transition: transform .08s, box-shadow .08s;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .btn-join:active { transform: translateY(4px); box-shadow: 0 2px 0 #22327a; }
-
-    .msg {
-      min-height: 22px;
-      color: #ff9a9a;
-      text-align: center;
-      font-size: 15px;
-    }
-
-    /* Mobil: her şey tam genişlikte, alt alta */
-    @media (max-width: 560px) {
-      .stage { padding-top: 110px; }
-      .row-name { height: 60px; font-size: 16px; }
-      .btn-create { height: 64px; font-size: 18px; }
-      .join-row { flex-direction: column; }
-      .row-code { height: 60px; width: 100%; }
-      .btn-join { width: 100%; height: 60px; }
-      .logo .line2 { margin-left: 12%; }
-    }
-  </style>
+  <title>ÜÇ KAPI</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <span>GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★ GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★</span>
-      <span>GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★ GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★</span>
+<div class="bg"></div>
+<main>
+  <section id="menu" class="screen active">
+    <h1>ÜÇ KAPI</h1>
+    <p class="sub">Bir hayatın hikâyesi</p>
+    <div class="menu-btns">
+      <button class="btn" data-act="new">Yeni hayat</button>
+      <button class="btn ghost" data-act="continue" id="btn-continue">Devam et</button>
+      <button class="btn ghost" data-act="lives">Hayatlarım</button>
+      <button class="btn ghost" data-act="ach">Başarımlar</button>
+      <button class="btn ghost" data-act="save">Kaydet</button>
+      <button class="btn ghost" data-act="export">Dışa aktar</button>
+      <button class="btn ghost" data-act="import">İçe aktar</button>
+      <input type="file" id="import-file" accept=".json" hidden>
     </div>
-  </div>
+    <p id="menu-info" class="sub"></p>
+  </section>
 
-  <div class="stage">
-    <h1 class="logo">KİM<span class="line2">YAPAR?</span></h1>
-    <div class="slogan">Arkadaşlığınız buna dayanır mı?</div>
-
-    <div class="form">
-      <input class="row-name" id="name" type="text" maxlength="16" placeholder="Kullanıcı adın" autocomplete="nickname">
-      <button class="btn-create" id="btn-create" type="button">Oda oluştur</button>
-
-      <div class="join-row">
-        <input class="row-code" id="code" type="text" maxlength="6" placeholder="ODA KODU" autocomplete="off">
-        <button class="btn-join" id="btn-join" type="button">Katıl</button>
+  <section id="game" class="screen">
+    <div class="topbar">
+      <span><b id="g-age"></b> · <span id="g-stage"></span></span>
+      <span class="links">
+        <button class="link" data-act="people">Kişiler</button>
+        <button class="link" data-act="timeline">Zaman çizelgesi</button>
+        <button class="link" data-act="save">Kaydet</button>
+        <button class="link" data-act="menu">Menü</button>
+      </span>
+    </div>
+    <div class="layout">
+      <aside id="side" class="panel"></aside>
+      <div class="center">
+        <p id="scene" class="scene"></p>
+        <div id="result" class="result hidden">
+          <p id="result-text"></p>
+          <button class="btn" data-act="continue-turn">Devam et</button>
+        </div>
+        <div id="doors" class="doors"></div>
       </div>
-
-      <div class="msg" id="msg" role="alert"></div>
+      <aside id="history" class="panel"></aside>
     </div>
-  </div>
+  </section>
 
-  <script>
-    const nameInput = document.getElementById("name");
-    const codeInput = document.getElementById("code");
-    const msg = document.getElementById("msg");
-    const showMsg = t => { msg.textContent = t || ""; };
+  <section id="report" class="screen">
+    <div id="report-body" class="panel"></div>
+    <div class="menu-btns">
+      <button class="btn ghost" data-act="timeline">Zaman çizelgesi</button>
+      <button class="btn ghost" data-act="people">Kişiler</button>
+      <button class="btn ghost" data-act="fork">Alternatif kader</button>
+      <button class="btn" data-act="new">Yeni hayat</button>
+      <button class="btn ghost" data-act="menu">Menü</button>
+    </div>
+  </section>
 
-    // Kendi oyun kodunu bu iki fonksiyonun içine koy.
-    function createRoom(name) { console.log("Oda oluştur:", name); }
-    function joinRoom(name, code) { console.log("Odaya katıl:", name, code); }
+  <section id="sub" class="screen">
+    <h2 id="sub-title"></h2>
+    <div id="sub-body" class="panel"></div>
+    <div class="menu-btns"><button class="btn ghost" data-act="back">Geri</button></div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
 
-    function getName() {
-      const n = nameInput.value.trim();
-      if (!n) { showMsg("Önce bir kullanıcı adı yaz."); nameInput.focus(); return null; }
-      return n;
-    }
-
-    document.getElementById("btn-create").onclick = () => {
-      const n = getName(); if (!n) return;
-      showMsg(""); createRoom(n);
-    };
-    document.getElementById("btn-join").onclick = () => {
-      const n = getName(); if (!n) return;
-      const c = codeInput.value.trim().toUpperCase();
-      if (c.length < 4) { showMsg("Geçerli bir oda kodu gir."); codeInput.focus(); return; }
-      showMsg(""); joinRoom(n, c);
-    };
-    nameInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("btn-create").click(); });
-    codeInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("btn-join").click(); });
-  </script>
+<script src="js/data.js"></script>
+<script src="js/ctx.js"></script>
+<script src="js/moments.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/bio.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>
