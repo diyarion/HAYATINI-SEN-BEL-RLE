@@ -39,9 +39,11 @@ const PROB = {
 };
 
 /* mk: "etiket|sonuç|stat:+n,stat:-n" biçiminde kısa kapı tanımı; move:1 = yeni şehre taşınma */
+const probOf = (L, r) => pick(r, (PROB[L.country] || "ekonomik belirsizlik").split(/, | ve /));
 function mk(id, min, max, match, texts, sets, w = 1.5) {
   EVENTS.push({ id, min, max, w, cond: match, build(L, r) {
-    const fill = s => s.replace(/\{c\}/g, L.country).replace(/\{s\}/g, cityName(L)).replace(/\{p\}/g, PROB[L.country] || "ekonomik belirsizlik");
+    const P = probOf(L, r);
+    const fill = s => s.replace(/\{c\}/g, L.country).replace(/\{s\}/g, cityName(L)).replace(/\{p\}/g, P);
     const doors = pick(r, sets).map(x => {
       const [a, b, c] = x.split("|"), fx = {};
       (c || "").split(",").filter(Boolean).forEach(p => { const [k, v] = p.split(":"); fx[k] = +v; });
@@ -55,23 +57,38 @@ function mk(id, min, max, match, texts, sets, w = 1.5) {
 const cult = k => L => getCountry(L.country).cult === k;
 const any = () => true;
 
-/* ---- Her ülke: kendi küresel sorunu (çocuk ve yetişkin sürümü) ---- */
-mk("sorun_cocuk", 5, 17, any, [
-  "{c}'de herkes {p} konuşuyor. Akşam sofrasında bu konu açıldı.",
-  "{s}'de okulda öğretmenin {p} hakkında bir konuşma yaptı.",
-  "Mahallende {p} yüzünden bir tartışma çıktı."
-], [
-  ["Dikkatle dinle|Konuyu anlamaya çalıştın.|intelligence:2", "Oyuna dön|Bu yaşta kafanı yormadın.|happiness:2", "Büyüklere soru sor|Cevaplar seni düşündürdü.|empathy:2,stress:2"],
-  ["Haberleri takip et|Dünyayı merak etmeye başladın.|intelligence:3,stress:2", "Arkadaşlarınla tartış|Fikirlerini savunmayı öğrendin.|confidence:3", "Umursama|Başını kaldırıp bakmadın.|stress:-1"]
-], 1.8);
-mk("sorun_yetiskin", 18, 75, any, [
-  "{p} artık {s}'deki hayatını doğrudan etkiliyor.",
-  "{c}'de {p} yüzünden işler zorlaştı. Bir karar vermen gerek.",
-  "{s}'de komşuların ve iş arkadaşların {p} yüzünden gergin."
-], [
-  ["Mücadeleye katıl|Sesini duyurdun ama bedelini ödedin.|courage:4,stress:6,money:-300", "Şartlara uyum sağla|Kısa vadede rahat ettin, huzursuzluk kaldı.|stress:3,money:200", "Başka şehre taşın|Yeni bir düzen kurmak kolay olmadı.|move:1,stress:5,money:-500"],
-  ["Birikimini koru|Harcamalarını kıstın, hayat daraldı.|discipline:3,happiness:-2,money:300", "Yeni bir iş kur|Riski göze aldın.|courage:3,stress:6,money:-800", "Gönüllü bir topluluğa katıl|Yalnız olmadığını gördün.|social:4,empathy:3,money:-100"]
-], 2);
+/* ---- Her ülkenin sorunları: farklı tarz, farklı sorun, farklı kapılar ---- */
+mk("sorun_haber", 5, 17, any, ["Evde herkes {p} konuşuyor. Sofrada sessizlik var.", "{c}'de {p} yüzünden haberler gece geç saate kadar açık."], [["Dikkatle dinle|Konuyu anlamaya çalıştın.|intelligence:2", "Oyuna dön|Bu yaşta kafanı yormadın.|happiness:2", "Büyüklere soru sor|Cevaplar seni düşündürdü.|empathy:2,stress:2"]], .8);
+mk("sorun_okul", 6, 17, any, ["Okulda {p} yüzünden program değişti. Öğretmenler endişeli.", "{s}'de {p} yüzünden okula gelmeyen arkadaşların oldu."], [["Öğretmene yardım et|Sorumluluk almayı öğrendin.|discipline:3,empathy:2", "Evde kendi başına çalış|Zor ama öğretici bir dönem oldu.|intelligence:3,stress:3", "Boş zamanı arkadaşlarla geçir|Kısa süreli eğlence, uzun süreli geri kalma.|happiness:3,intelligence:-1"]], .8);
+mk("sorun_aile", 5, 17, any, ["Ailen {p} yüzünden gece geç saatlere kadar fısıldaşıyor."], [["Yanlarına gidip sor|Seni dinlemeleri güven verdi.|confidence:3,stress:2", "Odanda sessizce bekle|Kaygıyı içinde taşıdın.|stress:4", "Küçüklerle oyun oynayıp onları oyala|Aile içinde rolünü bulmaya başladın.|empathy:3,social:2"]], .8);
+mk("sorun_mahalle", 8, 17, any, ["{s}'de komşular {p} için toplantı yapıyor, sen kapıdan dinliyorsun."], [["Toplantıya katıl|Küçük yaşta bir sesin oldu.|courage:3,social:2", "Çocuklarla dayanışma kutusu kur|İnsanlar senden etkilendi.|empathy:4,social:3,money:-50", "Eve dön, uzak dur|Kimseyle çatışmadın, bir şey de değişmedi.|stress:-1"]], .8);
+mk("sorun_gundem", 12, 17, any, ["İnternette {p} hakkında büyük bir tartışma çıktı ve arkadaşların taraf tutuyor."], [["Fikrini yazarsın|Görüşün çok kişiyi etkiledi, bir kısmını da kızdırdı.|courage:3,stress:3,social:1", "Haberi doğrulamaya çalışırsın|Gerçeği aramak sana alışkanlık oldu.|intelligence:4", "Telefonu kapatırsın|Huzurlu bir akşam geçirdin.|stress:-3"]], .8);
+mk("sorun_is", 18, 65, any, ["{p} yüzünden işyerinde küçülme konuşuluyor.", "{c}'de {p} sektörünü de vurdu. Patron toplantı çağırdı."], [["Zam ve güvence iste|Pazarlık gücünü denedin.|courage:3,stress:4,money:200", "Ek iş bul|Daha çok kazandın, daha az uyudun.|money:600,health:-2,stress:4", "Sessizce çalışmaya devam et|Güvende kaldın ama içinde sorular birikti.|stress:2,discipline:2"]], .9);
+mk("sorun_para", 18, 105, any, ["{p} yüzünden aylık giderler hızla arttı.", "Market ve fatura faturaları {p} yüzünden yine yükseldi."], [["Kemer sıkarsın|Harcamaların azaldı, hayat da daraldı.|discipline:3,happiness:-2,money:300", "Borç alırsın|Rahatladın ama taksitler arttı.|money:800,stress:6", "Daha ucuz bir şehre taşınırsın|Yeni bir düzen kurdun.|move:1,money:-500,stress:5"]], .9);
+mk("sorun_aile_y", 22, 105, any, ["{p} yüzünden ailenle aranda gerginlik arttı."], [["Aile toplantısı yaparsın|Dertleşmek yükü hafifletti.|empathy:3,social:2,stress:-1", "Sorumluluğu üstlenirsin|Aileni ayakta tuttun, kendin yoruldun.|discipline:3,stress:6", "Mesafe koyarsın|Kendi huzurun için sınır çizdin.|stress:-2,social:-3"]], .9);
+mk("sorun_sehir", 18, 105, any, ["{s}'de {p} artık sokakta da hissediliyor.", "Mahallende {p} yüzünden bir tartışma büyüdü."], [["Gönüllü bir inisiyatife katılırsın|Sesin duyuldu, vaktin azaldı.|courage:4,social:3,stress:4", "Uyum sağlar, kendi işine bakarsın|Kısa vadede rahat ettin.|stress:1", "Başka bir şehre gidersin|Başka yerde yeniden başladın.|move:1,stress:5,money:-400"]], .9);
+mk("sorun_saglik", 30, 105, any, ["{p} sağlığını da etkilemeye başladı."], [["Doktora gidersin|Erken önlem aldın.|health:4,money:-200", "Hayatını sadeleştirirsin|Daha bilinçli yaşadın.|health:3,discipline:3,happiness:1", "Görmezden gelirsin|Sorun sessizce büyüdü.|health:-5,stress:4"]], .9);
+
+/* ---- Yaşa uygun genel olaylar: sıradan günü nadir tutar ---- */
+mk("ilk_adim", 1, 3, any, ["İlk adımlarını atma zamanın geldi."], [["Tutunarak yürürsün|Düşe kalka ilerledin.|health:2,discipline:2", "Emeklemeye devam edersin|Acele etmeden büyüdün.|happiness:2", "Birden bırakıp koşarsın|Cesaretin ilk kez kendini gösterdi.|courage:3"]]);
+mk("ilk_kelime", 1, 3, any, ["Ağzından ilk kelime çıkmak üzere."], [["Annene seslenirsin|Evde sevinç çığlıkları duyuldu.|happiness:3,empathy:1", "Babana seslenirsin|Babanın gözleri doldu.|happiness:3,empathy:1", "Bir hayvanı taklit edersin|Herkes kahkahaya boğuldu.|happiness:4,social:1"]]);
+mk("karanlik", 2, 6, any, ["Gece karanlık odada bir gölge gördün.", "Uyku saatinde odanın köşesinden bir ses geldi."], [["Annene koşarsın|Güvende hissettin.|stress:-2,empathy:1", "Yorganı başına çekersin|Sabaha kadar korkuyla bekledin.|stress:3", "Işığı açıp bakarsın|Korkunun sandığın gibi olmadığını gördün.|courage:4"]]);
+mk("oyun_arkadasi", 3, 8, any, ["Parkta senden biraz büyük bir çocuk oyuna çağırdı.", "Bahçede yeni bir çocuk oyuncağını seninle paylaşmak istiyor."], [["Hemen katılırsın|Yeni bir arkadaş edindin.|social:4,happiness:2", "Önce izlersin|Biraz bekleyip sonra karıştın.|confidence:1,intelligence:1", "Annenin yanında kalırsın|Kendini güvende hissettin ama oyuna girmedin.|stress:-1,social:-1"]]);
+mk("masal", 3, 8, any, ["Uyumadan önce bir masal dinleyeceksin."], [["Kahramanın cesur olduğu masalı seçersin|Cesaret hayal gücünle büyüdü.|courage:3,intelligence:1", "Hayvanların konuştuğu masalı seçersin|Doğaya olan sevgin arttı.|empathy:3", "Ailenin kendi hikâyesini dinlersin|Köklerini ilk kez duydun.|happiness:3,social:1"]]);
+mk("ates", 1, 7, any, ["Gece yarısı ateşin çıktı. Evde herkes uyandı."], [["Annenin kucağında beklersin|Sabaha kadar yanındaydı.|health:-2,happiness:2", "Hastaneye gidilir|Erken önlem alındı.|health:2,money:-100", "Eski bir halk ilacı denenir|Ailenin geleneği kendini gösterdi.|health:-1,social:1"]]);
+mk("dogum_gunu", 2, 14, any, ["Bugün doğum günün. Evde bir hareketlilik var."], [["Arkadaşlarla küçük bir parti|Evde kahkaha eksik olmadı.|happiness:4,social:3", "Aileyle sessiz bir akşam|Yakın bağlar güçlendi.|empathy:2,happiness:2", "Sürpriz hediyeyi merak edersin|Beklenmedik bir hediye aldın.|happiness:3,confidence:1"]]);
+mk("kayip_esya", 7, 14, any, ["Okulda çok değer verdiğin bir eşyan kayboldu."], [["Sınıfı tek tek ararsın|Israrın sonuç verdi.|discipline:3,stress:1", "Öğretmene söylersin|Bir yetişkin sorumluluğu aldı.|confidence:1,social:1", "Vazgeçersin|Kaybı kabullenmeyi öğrendin.|stress:2,empathy:1"]]);
+mk("kopya", 9, 17, any, ["Sınavda yan sıradaki arkadaşın kopya çekiyor ve sana işaret ediyor."], [["Reddedip kendi kâğıdına bakarsın|Doğru bildiğin yolda kaldın.|discipline:4,confidence:2", "Bakıp cevap alırsın|Not geldi, vicdan kaldı.|stress:4,intelligence:-1", "Öğretmene söylersin|Dürüstlüğün bazı arkadaşlarını uzaklaştırdı.|courage:3,social:-3"]]);
+mk("yaz_tatili", 6, 15, any, ["Yaz tatili başladı. Üç ay boyunca ne yapacaksın?"], [["Köydeki akrabaların yanına gidersin|Doğada özgür bir yaz geçirdin.|health:3,happiness:3", "Spor kursuna yazılırsın|Beden ve disiplin kazandın.|health:3,discipline:3", "Evde kitap ve oyunla vakit geçirirsin|Hayal gücün gelişti.|intelligence:3,stress:-1"]]);
+mk("ilk_telefon", 10, 16, any, ["Ailen sana ilk telefonunu veriyor."], [["Oyunlara dalarsın|Vaktin eridi ama eğlendin.|happiness:3,discipline:-3", "Videolardan bir şeyler öğrenirsin|Merakın yeni kapılar açtı.|intelligence:4", "Arkadaşlarla yazışırsın|Bağların sıklaştı.|social:4"]]);
+mk("meslek_hayal", 12, 17, any, ["Okulda bir kariyer günü düzenlendi. Hangi mesleği düşündün?"], [["Doktor ya da mühendislik gibi güvenli bir yol|Aileni memnun eden bir hedef.|intelligence:3,stress:3", "Sanat, spor ya da müzik|Daha zor ama içten bir yol.|happiness:4,confidence:2,stress:2", "Henüz bilmiyorsun|Beklemek de bir seçimdir.|stress:-1"]]);
+mk("arkadas_kavga", 11, 17, any, ["En yakın arkadaşınla bir yanlış anlaşılma yüzünden aran bozuldu."], [["İlk adımı sen atarsın|Barıştınız, bağınız güçlendi.|empathy:3,social:2", "Ondan özür beklersin|Mesafe uzun sürdü.|stress:3,social:-2", "Yeni bir gruba yönelirsin|Çevren değişti.|social:2,confidence:1"]]);
+mk("yaz_isi", 15, 17, any, ["Yaz için bir işyerinde çalışma teklifi aldın."], [["Kabul edersin|İlk kazancın seni gururlandırdı.|money:300,discipline:3,stress:2", "Gönüllü bir yerde çalışırsın|Para yok ama deneyim var.|empathy:3,social:2", "Tatilin tadını çıkarırsın|Özgür bir yaz geçirdin.|happiness:4"]]);
+mk("terfi", 22, 60, any, ["İş yerinde yeni bir sorumluluk teklifi geldi."], [["Kabul edersin|Maaş arttı, uyku azaldı.|money:700,stress:5,confidence:2", "Reddedersin|Kendi dengeni korudun.|happiness:2,stress:-2", "Şartlarını konuşursun|Pazarlık sonucu hem para hem zaman kazandın.|confidence:3,money:300"]], 1.2);
+mk("dugun", 20, 50, any, ["Yakın bir arkadaşın düğün davetiyesi gönderdi."], [["Hediye alıp gidersin|Güzel bir gece oldu.|social:3,money:-150", "Dürüst bir mektup gönderirsin|İçten bir bağ kurdun.|empathy:3", "Mazeret bulursun|Bağın zayıfladı.|social:-3,money:100"]]);
+mk("hobi_yeni", 18, 105, any, ["Hayatına renk katacak yeni bir hobi arıyorsun."], [["Müzik aleti öğrenirsin|Sabrını ve zevkini keşfettin.|happiness:4,discipline:2,money:-100", "Bir spor kulübüne girersin|Beden ve sosyal çevre güçlendi.|health:3,social:3", "Bahçe ya da el işi|Sessiz bir huzur buldun.|stress:-4,happiness:2"]]);
+mk("tukenmislik", 22, 65, any, ["Aylardır yorgunsun ve hiçbir şeyden zevk almıyorsun."], [["İzin alıp dinlenirsin|Biraz toparlandın.|stress:-5,money:-300", "Profesyonel destek alırsın|Duygularını adlandırmayı öğrendin.|stress:-4,health:2,money:-200", "Hiçbir şey yokmuş gibi devam edersin|Yük birikti.|stress:5,health:-3"]], 1.1);
+mk("komsu_sorun", 22, 105, any, ["Komşunla ortak alan yüzünden aranda gerginlik var."], [["Sakin sakin konuşursun|Sorun çözüldü, sen de saygı gördün.|empathy:2,social:2", "Yönetime şikâyet edersin|Kural kazandı, ilişki soğudu.|stress:2,social:-2", "Görmezden gelirsin|Gerginlik sessizce kaldı.|stress:3"]]);
 
 /* ---- Kültüre göre çocuk ve ergen olayları ---- */
 mk("tr_mahalle", 7, 15, cult("tr"), [
