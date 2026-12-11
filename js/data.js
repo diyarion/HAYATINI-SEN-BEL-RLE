@@ -673,7 +673,7 @@ const RARE = [
 const ACHIEVEMENTS = [
   { id: "first", t: "İlk hayatını tamamladın", test: L => !L.alive },
   { id: "reach80", t: "80 yaşına ulaştın", test: L => L.age >= 80 },
-  { id: "long", t: "100 yaşını gördün", test: L => L.age >= 100 },
+  { id: "long", t: "95 yaşını gördün", test: L => L.age >= 95 },
   { id: "short", t: "Hayatını 30 yaşın altında tamamladın", test: L => !L.alive && L.age < 30 },
   { id: "countries3", t: "Üç farklı ülkede yaşadın", test: L => L.countriesLived.length >= 3 },
   { id: "business", t: "Kendi işini kurdun", test: L => !!L.flags.business },
