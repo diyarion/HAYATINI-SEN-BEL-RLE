@@ -84,24 +84,6 @@ CSS3
 JavaScript (Vanilla JS)
 LocalStorage
 
-Projenin temel hedefi harici API veya ücretli servis gerektirmeden tarayıcı üzerinde çalışabilmesidir.
-📁 Proje Yapısı
-uc-kapi/
-│
-├── index.html
-├── style.css
-├── game.js
-│
-├── data/
-│   ├── countries.js
-│   ├── events.js
-│   ├── careers.js
-│   ├── names.js
-│   ├── relationships.js
-│   └── world.js
-│
-└── README.md
-
 🚀 Nasıl Çalıştırılır?
 
 Projeyi GitHub üzerinden bilgisayarına indir veya klonla.
