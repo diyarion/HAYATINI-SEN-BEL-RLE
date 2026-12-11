@@ -4,226 +4,251 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>KİM YAPAR?</title>
-  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --navy: #0b1030;
-      --orange: #ffab2e;
-      --blue: #4f6df5;
-      --ink: #111;
+      --bg1: #1a2358;
+      --bg2: #0b1030;
+      --orange: #ffa823;
+      --blue: #4a63e8;
+      --ink: #0d0d0d;
+      --field: #1c2238;
+      --field-line: #3b4466;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; }
+    html, body { margin: 0; height: 100%; }
     body {
-      font-family: "Space Grotesk", system-ui, sans-serif;
+      background: radial-gradient(ellipse at 40% 25%, var(--bg1) 0%, var(--bg2) 55%, #060818 100%);
       color: #fff;
-      background: radial-gradient(circle at 50% 30%, #1a2358 0, var(--navy) 60%, #070a1f 100%);
-      overflow-x: hidden;
+      font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
     }
-    /* Hafif çapraz çizgi dokusu */
+
+    /* Çapraz ince çizgi dokusu */
     body::before {
       content: "";
       position: fixed; inset: 0;
-      background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 14px);
+      background: repeating-linear-gradient(-55deg, rgba(255,255,255,.04) 0 1px, transparent 1px 18px);
       pointer-events: none;
     }
 
-    /* Üstteki kayan turuncu bant */
-    .marquee {
+    /* Üst kayan bant */
+    .ticker {
       position: fixed; top: 0; left: 0; right: 0;
-      height: clamp(34px, 5vw, 46px);
+      height: 46px;
       background: var(--orange);
       border-bottom: 3px solid #000;
       overflow: hidden;
       display: flex; align-items: center;
-      z-index: 2;
+      transform: rotate(-1.2deg);
+      transform-origin: left center;
+      margin-top: -6px;
+      z-index: 5;
     }
-    .marquee-track {
+    .ticker-track {
       display: flex; white-space: nowrap;
-      font-family: "Lilita One", system-ui, sans-serif;
+      font-weight: 900;
+      font-size: 17px;
+      letter-spacing: .03em;
       color: var(--ink);
-      font-size: clamp(14px, 2.4vw, 20px);
-      letter-spacing: .04em;
-      animation: scroll 24s linear infinite;
+      animation: tick 28s linear infinite;
     }
-    .marquee-track span { padding-right: 24px; }
-    @keyframes scroll {
-      from { transform: translateX(0); }
-      to   { transform: translateX(-50%); }
+    .ticker-track span { padding-right: 22px; }
+    @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* Sayfa düzeni */
+    .stage {
+      position: relative;
+      height: 100%;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 120px 20px 30px;
+      overflow-y: auto;
     }
 
-    /* Sayfa içeriği */
-    .wrap {
-      min-height: 100vh;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: calc(clamp(34px, 5vw, 46px) + 28px) 20px 40px;
-    }
-
-    /* Başlık: beyaz, mavi ve turuncu gölgeli */
-    .title {
-      font-family: "Lilita One", system-ui, sans-serif;
-      font-weight: 400;
-      font-size: clamp(64px, 15vw, 150px);
-      line-height: .92;
-      text-align: center;
+    /* Başlık: kalın, köşeli, üç katmanlı gölge */
+    .logo {
       margin: 0;
+      font-family: "Arial Black", "Impact", sans-serif;
+      font-weight: 900;
+      font-size: clamp(60px, 13vw, 128px);
+      line-height: .9;
+      text-align: center;
       color: #fff;
+      letter-spacing: .01em;
+      text-transform: uppercase;
       text-shadow:
         3px 3px 0 var(--orange),
         6px 6px 0 var(--blue),
-        8px 8px 0 #000;
-      letter-spacing: .02em;
+        9px 9px 0 #000;
     }
+    .logo .line2 { display: block; margin-left: 22%; }
 
-    /* Slogan kutusu */
-    .tagline {
-      margin: 26px 0 30px;
+    /* Slogan kutusu: turuncu, siyah yazı, hafif sola eğik */
+    .slogan {
+      margin-top: 26px;
       background: var(--orange);
       color: var(--ink);
-      font-family: "Lilita One", system-ui, sans-serif;
-      font-size: clamp(16px, 2.6vw, 22px);
-      padding: 8px 18px;
-      border: 3px solid var(--ink);
-      box-shadow: 6px 6px 0 var(--blue);
-      transform: rotate(-1deg);
-      text-align: center;
+      font-weight: 700;
+      font-size: clamp(14px, 2vw, 18px);
+      padding: 9px 20px;
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--blue);
+      transform: rotate(-1.5deg);
     }
 
-    /* Form: her şey tek kolonda, yukarıdan aşağıya */
+    /* Form */
     .form {
       width: 100%;
-      max-width: 520px;
-      display: flex; flex-direction: column;
-      gap: 14px;
+      max-width: 620px;
+      margin-top: 34px;
+      display: flex; flex-direction: column; gap: 16px;
     }
-    input {
+    .row-name {
       width: 100%;
-      padding: 18px 20px;
-      border-radius: 14px;
-      border: 2px solid #2d3a7a;
-      background: #161d40;
-      color: #fff;
+      height: 68px;
+      border-radius: 10px;
+      background: var(--field);
+      border: 2px solid var(--field-line);
+      color: #cfd6f2;
       font: inherit;
       font-size: 18px;
+      padding: 0 22px;
       outline: none;
-      transition: border-color .15s;
     }
-    input:focus { border-color: var(--orange); }
-    input::placeholder { color: #8a93bf; }
-    #code {
-      text-transform: uppercase;
-      letter-spacing: .28em;
-      text-align: center;
-    }
-    #code::placeholder { letter-spacing: .28em; }
+    .row-name::placeholder { color: #aab3d6; }
+    .row-name:focus { border-color: var(--orange); }
 
-    .btn {
+    .btn-create {
       width: 100%;
-      padding: 18px;
+      height: 74px;
       border: 0;
-      border-radius: 14px;
-      font-family: "Lilita One", system-ui, sans-serif;
-      font-size: clamp(18px, 2.6vw, 22px);
-      letter-spacing: .06em;
+      border-radius: 6px;
+      background: var(--orange);
+      color: var(--ink);
+      font-family: "Arial Black", Impact, sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: .05em;
       text-transform: uppercase;
       cursor: pointer;
-      color: var(--ink);
-      box-shadow: 0 6px 0 #000;
+      box-shadow: 0 8px 0 #7a4b00;
+      transform: rotate(-1deg);
       transition: transform .08s, box-shadow .08s;
       -webkit-tap-highlight-color: transparent;
     }
-    .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #000; }
-    .btn-orange { background: var(--orange); }
-    .btn-blue   { background: var(--blue); color: #fff; }
+    .btn-create:active { transform: rotate(-1deg) translateY(4px); box-shadow: 0 4px 0 #7a4b00; }
+
+    /* Oda kodu + katıl yan yana */
+    .join-row {
+      display: flex; gap: 14px; align-items: stretch;
+    }
+    .row-code {
+      flex: 1;
+      height: 68px;
+      border-radius: 10px;
+      background: var(--field);
+      border: 2px solid var(--field-line);
+      color: #fff;
+      font: inherit;
+      font-size: 17px;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      padding: 0 22px;
+      outline: none;
+      text-align: left;
+    }
+    .row-code::placeholder { color: #8f98c0; letter-spacing: .3em; }
+    .row-code:focus { border-color: var(--orange); }
+
+    .btn-join {
+      width: 120px;
+      height: 68px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #fff;
+      font-family: "Arial Black", Impact, sans-serif;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #22327a;
+      transition: transform .08s, box-shadow .08s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-join:active { transform: translateY(4px); box-shadow: 0 2px 0 #22327a; }
 
     .msg {
       min-height: 22px;
-      color: #ff8a8a;
+      color: #ff9a9a;
       text-align: center;
       font-size: 15px;
-      margin-top: 6px;
     }
 
-    /* Çok kısa PC ekranlarında da rahat görünsün */
-    @media (max-height: 700px) {
-      .tagline { margin: 16px 0 20px; }
-    }
-    @media (max-width: 480px) {
-      input { padding: 16px 16px; font-size: 16px; }
-      .btn { padding: 16px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .marquee-track { animation: none; }
+    /* Mobil: her şey tam genişlikte, alt alta */
+    @media (max-width: 560px) {
+      .stage { padding-top: 110px; }
+      .row-name { height: 60px; font-size: 16px; }
+      .btn-create { height: 64px; font-size: 18px; }
+      .join-row { flex-direction: column; }
+      .row-code { height: 60px; width: 100%; }
+      .btn-join { width: 100%; height: 60px; }
+      .logo .line2 { margin-left: 12%; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Üst bant: iki kopya yan yana, kayma döngüsü için -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★</span>
-      <span>GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★</span>
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★ GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★</span>
+      <span>GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★ GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★</span>
     </div>
   </div>
 
-  <main class="wrap">
-    <h1 class="title">KİM<br>YAPAR?</h1>
-    <div class="tagline">Arkadaşlığınız buna dayanır mı?</div>
+  <div class="stage">
+    <h1 class="logo">KİM<span class="line2">YAPAR?</span></h1>
+    <div class="slogan">Arkadaşlığınız buna dayanır mı?</div>
 
     <div class="form">
-      <input id="name" type="text" maxlength="16" placeholder="Kullanıcı adın" autocomplete="nickname">
-      <button id="btn-create" class="btn btn-orange" type="button">Oda oluştur</button>
+      <input class="row-name" id="name" type="text" maxlength="16" placeholder="Kullanıcı adın" autocomplete="nickname">
+      <button class="btn-create" id="btn-create" type="button">Oda oluştur</button>
 
-      <input id="code" type="text" maxlength="6" placeholder="ODA KODU" autocomplete="off">
-      <button id="btn-join" class="btn btn-blue" type="button">Katıl</button>
+      <div class="join-row">
+        <input class="row-code" id="code" type="text" maxlength="6" placeholder="ODA KODU" autocomplete="off">
+        <button class="btn-join" id="btn-join" type="button">Katıl</button>
+      </div>
 
-      <div id="msg" class="msg" role="alert"></div>
+      <div class="msg" id="msg" role="alert"></div>
     </div>
-  </main>
+  </div>
 
   <script>
     const nameInput = document.getElementById("name");
     const codeInput = document.getElementById("code");
     const msg = document.getElementById("msg");
+    const showMsg = t => { msg.textContent = t || ""; };
 
-    function showMsg(text) { msg.textContent = text || ""; }
-
-    // ----- Kendi oyun kodunu buraya bağla -----
-    // Mevcut "oda oluştur" işlemini bu fonksiyonun içine koy.
-    function createRoom(name) {
-      console.log("Oda oluştur:", name);
-    }
-
-    // Mevcut "odaya katıl" işlemini bu fonksiyonun içine koy.
-    function joinRoom(name, code) {
-      console.log("Odaya katıl:", name, code);
-    }
-    // -------------------------------------------
+    // Kendi oyun kodunu bu iki fonksiyonun içine koy.
+    function createRoom(name) { console.log("Oda oluştur:", name); }
+    function joinRoom(name, code) { console.log("Odaya katıl:", name, code); }
 
     function getName() {
-      const name = nameInput.value.trim();
-      if (!name) { showMsg("Önce bir kullanıcı adı yaz."); nameInput.focus(); return null; }
-      return name;
+      const n = nameInput.value.trim();
+      if (!n) { showMsg("Önce bir kullanıcı adı yaz."); nameInput.focus(); return null; }
+      return n;
     }
 
-    document.getElementById("btn-create").addEventListener("click", () => {
-      const name = getName();
-      if (!name) return;
-      showMsg("");
-      createRoom(name);
-    });
-
-    document.getElementById("btn-join").addEventListener("click", () => {
-      const name = getName();
-      if (!name) return;
-      const code = codeInput.value.trim().toUpperCase();
-      if (code.length < 4) { showMsg("Geçerli bir oda kodu gir."); codeInput.focus(); return; }
-      showMsg("");
-      joinRoom(name, code);
-    });
-
-    // Enter tuşu: isim alanında oda oluştur, kod alanında katıl
+    document.getElementById("btn-create").onclick = () => {
+      const n = getName(); if (!n) return;
+      showMsg(""); createRoom(n);
+    };
+    document.getElementById("btn-join").onclick = () => {
+      const n = getName(); if (!n) return;
+      const c = codeInput.value.trim().toUpperCase();
+      if (c.length < 4) { showMsg("Geçerli bir oda kodu gir."); codeInput.focus(); return; }
+      showMsg(""); joinRoom(n, c);
+    };
     nameInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("btn-create").click(); });
     codeInput.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("btn-join").click(); });
   </script>
