@@ -140,7 +140,7 @@ function npcYear(L, rng) {
   return notes;
 }
 
-/* ----- Doğum planı: her hayat için farklı sıra ----- */
+/* ----- Doğum planı ----- */
 const REQ = ["econ", "pedu", "place", "sib"];
 const OPT = ["temper", "hobby", "health", "pet", "grand"];
 const eligible = (cat, age) => SETUP_VARIANTS[cat].map((v, i) => i).filter(i => age >= SETUP_VARIANTS[cat][i].age[0] && age <= SETUP_VARIANTS[cat][i].age[1]);
@@ -172,7 +172,7 @@ function createLife(seed) {
     plan: makePlan(seed), setupIdx: 0,
     age: 0, turn: 0, alive: true, alt: null,
     birth: { econ: 1, pedu: 1, place: 1, sib: 0 },
-    country: null, city: "", countriesLived: [],
+    country: null, city: "", cityType: null, countriesLived: [],
     stats: {}, money: 0, edu: 0, job: null, jobHistory: [],
     flags: {}, npcs: [], npcSeq: 1, spouse: null,
     mem: [], memSeq: 1, log: [], choices: [], sched: [],
@@ -186,7 +186,7 @@ function createLife(seed) {
   return L;
 }
 
-/* ----- Doğum duyurusu: ülke seçilince ad, cinsiyet, yer ----- */
+/* ----- Doğum duyurusu ----- */
 function announceBirth(L) {
   if (L.name) return null;
   const r = rngFor(L.seed, "name");
@@ -199,12 +199,12 @@ function announceBirth(L) {
   return text;
 }
 
-/* ----- Günlük olaylar: bir olay yoksa, kişi ve aktiviteye göre değişen gün ----- */
+/* ----- Günlük olaylar: bileşik ve elle yazılmış olaylar bittiğinde ----- */
 const ACTS = [
   "kitap okudun", "bir arkadaşınla yürüyüşe çıktın", "ailenle uzun bir sohbet ettin", "eski bir albüme baktın",
   "şehirde uzun bir yürüyüş yaptın", "bir mektup yazdın", "bahçede vakit geçirdin", "yeni bir kurs aradın",
-  "bir film izledin", "pazara gidip taze sebze aldın", "bir konser biletine baktın", "yeni bir tarif denedin",
-  "bir köy festivaline gittin", "sahilde oturup denizi izledin", "eski bir arkadaşını aradın", "dolabını düzenledin"
+  "bir film izledin", "pazara gidip taze sebze aldın", "yeni bir tarif denedin", "sahilde oturup denizi izledin",
+  "eski bir arkadaşını aradın", "dolabını düzenledin"
 ];
 function genericDay(L, r) {
   const a = pick(r, ACTS);
@@ -254,21 +254,26 @@ function weighted(list, r) {
   return list[list.length - 1];
 }
 
-// Her olay bir hayatta bir kez gelir. Hepsi bittiğinde günlük olaylar devreye girer.
+// Bileşik olay (%80) ya da elle yazılmış olay. İkisi de bir hayatta bir kez gelir.
 function pickEvent(L, r) {
-  const all = [...EVENTS, ...(typeof MOMENTS !== "undefined" ? MOMENTS : [])];
-  const inAge = all.filter(e => L.age >= e.min && L.age <= e.max && (!e.cond || e.cond(L)));
-  const fresh = inAge.filter(e => !L.used.includes(e.id));
-  if (!fresh.length) {
-    const g = genericDay(L, r);
-    return { id: g.id, tag: g.tag, from: null, once: false, major: false, text: g.text, doors: g.doors };
+  if (r() < 0.8) {
+    const c = composeEvent(L, r);
+    if (c) return { id: c.key, tag: "olay", from: null, once: false, major: !!c.major, text: c.text, doors: c.doors };
   }
-  const ev = weighted(fresh, r);
-  const s = ev.build(L, r);
-  return { id: ev.id, tag: ev.tag || ev.id, from: ev.from || null, once: !!ev.once, major: !!ev.major, text: s.text, doors: s.doors };
+  const all = [...EVENTS, ...(typeof MOMENTS !== "undefined" ? MOMENTS : [])];
+  const fresh = all.filter(e => L.age >= e.min && L.age <= e.max && !L.used.includes(e.id) && (!e.cond || e.cond(L)));
+  if (fresh.length) {
+    const ev = weighted(fresh, r);
+    const s = ev.build(L, r);
+    return { id: ev.id, tag: ev.tag || ev.id, from: ev.from || null, once: !!ev.once, major: !!ev.major, text: s.text, doors: s.doors };
+  }
+  const c2 = composeEvent(L, r);
+  if (c2) return { id: c2.key, tag: "olay", from: null, once: false, major: false, text: c2.text, doors: c2.doors };
+  const g = genericDay(L, r);
+  return { id: g.id, tag: g.tag, from: null, once: false, major: false, text: g.text, doors: g.doors };
 }
 
-/* ----- Gecikmeli etkiler (kelebek etkisi) ----- */
+/* ----- Gecikmeli etkiler ----- */
 function runSchedules(L) {
   const notes = [];
   L.sched = L.sched.filter(s => {
@@ -296,11 +301,10 @@ function applyFx(L, fx) {
     else if (k === "country") {
       L.country = v;
       if (!L.countriesLived.includes(v)) L.countriesLived.push(v);
-      if (!L.city || L.city.startsWith("Büyük bir şehir")) L.city = `Büyük bir şehir, ${v}`;
     }
     else if (k === "birth") Object.assign(L.birth, v);
     else if (k === "flag") L.flags[v] = true;
-    else if (k === "npc") makeNpc(L, v);
+    else if (k === "npc" && v) makeNpc(L, v);
     else if (k === "rel") adjustRel(L, v);
     else if (k === "marry") { const p = activeOf(L, "partner")[0]; if (p) { p.role = "spouse"; L.spouse = p.id; } }
     else if (k === "split") { const p = activeOf(L, v)[0]; if (p) leave(L, p); }
@@ -318,13 +322,16 @@ function applyFx(L, fx) {
   }
 }
 
-/* ----- Doğum sonu: aile, şehir, başlangıç değerleri ----- */
+/* ----- Doğum sonu ----- */
 function finishBirth(L) {
   const r = rngFor(L.seed, "birth");
   const c = getCountry(L.country), B = L.birth;
   const N = namesOf(L.country);
-  const places = PLACES[B.place] || PLACES[1];
   if (!L.name) announceBirth(L);
+  const sizeKey = B.place;
+  const types = CITY_BY_SIZE[sizeKey] || CITY_BY_SIZE[1];
+  L.cityType = pick(rngFor(L.seed, "city"), types);
+  const places = PLACES[B.place] || PLACES[1];
   L.city = `${pick(r, places)}, ${L.country}`;
   L.money = B.econ * 1200 + c.econ * 150;
   L.stats.stress = clamp(L.stats.stress + (1 - B.econ) * 8);
@@ -414,16 +421,17 @@ function advanceYears(L, n) {
   return notes;
 }
 
-// Her 1-2 kararda bir yıl ilerler
+// Yaşa göre tempo: 0-15 yaşta her 1-2 soruda 1 yıl; 16-17'de 2 soruda 1 yıl; 18+ ciddi kararlarda 3 soruda 1 yıl
 function nextStep(L) {
   L.sinceBump++;
-  if (L.sinceBump < L.bumpAt) return 0;
+  const need = L.age < 16 ? L.bumpAt : (L.age < 18 ? 2 : 3);
+  if (L.sinceBump < need) return 0;
   L.sinceBump = 0;
   L.bumpAt = rint(rngFor(L.seed, "bump" + L.turn), 1, 2);
   return 1;
 }
 
-/* ----- Seçimi uygula: oyun ve alternatif kader aynı fonksiyonu kullanır ----- */
+/* ----- Seçimi uygula ----- */
 function applyChoice(L, idx) {
   if (inSetup(L)) L.age = L.plan[L.setupIdx].age;
   const sc = sceneFor(L);
@@ -486,4 +494,4 @@ function newLife() {
   DB.lives.push(L);
   DB.activeId = L.id;
   saveDB();
-    }
+                                                             }
