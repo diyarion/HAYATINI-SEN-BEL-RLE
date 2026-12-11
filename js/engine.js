@@ -150,13 +150,13 @@ function makePlan(seed) {
   const r = rngFor(seed, "plan");
   const left = shuffle([...REQ, ...shuffle(OPT, r).slice(0, rint(r, 2, 3))], r);
   const plan = [{ cat: "country", age: 0 }];
-  let age = 0, asked = 0, bump = rint(r, 1, 2), guard = 0;
+  let age = 0, asked = 0, bump = 1, guard = 0;
   while (left.length && guard++ < 300) {
     const idx = left.findIndex(c => eligible(c, age).length > 0);
-    if (idx < 0) { age++; asked = 0; bump = rint(r, 1, 2); continue; }
+    if (idx < 0) { age++; asked = 0; bump = 1; continue; }
     const cat = left.splice(idx, 1)[0];
     plan.push({ cat, age, v: pick(r, eligible(cat, age)) });
-    if (++asked >= bump) { age++; asked = 0; bump = rint(r, 1, 2); }
+    if (++asked >= bump) { age++; asked = 0; bump = 1; }
   }
   plan.push({ cat: "end", age });
   return plan;
@@ -235,10 +235,10 @@ function weighted(list, r) {
 }
 
 function pickEvent(L, r) {
-  const ok = EVENTS.filter(e => L.age >= e.min && L.age <= e.max
-    && !(e.once && L.used.includes(e.id))
-    && (L.lastSeen[e.id] === undefined || L.turn - L.lastSeen[e.id] >= 4)
-    && (!e.cond || e.cond(L)));
+  const base = EVENTS.filter(e => L.age >= e.min && L.age <= e.max && !(e.once && L.used.includes(e.id)) && (!e.cond || e.cond(L)));
+  let ok = base.filter(e => L.lastSeen[e.id] === undefined || L.turn - L.lastSeen[e.id] >= 4);
+  if (!ok.length) ok = base.filter(e => !L.recent.includes(e.id)); // sıradan gün yerine en az tekrar eden olay
+  if (!ok.length) ok = base;
   const fresh = ok.filter(e => !L.recent.includes(e.id));
   const pool = fresh.length ? fresh : ok;
   const ev = weighted(pool.length ? pool : [FALLBACK], r);
@@ -396,9 +396,9 @@ function nextStep(L) {
   L.sinceBump++;
   if (L.sinceBump < L.bumpAt) return 0;
   L.sinceBump = 0;
-  const rr = rngFor(L.seed, "bump" + L.turn), kid = L.age < 18;
-  L.bumpAt = kid ? rint(rr, 1, 2) : rint(rr, 3, 4); // 18 yaşa kadar hızlı, sonrası yavaş ve zor
-  return kid ? rint(rr, 1, 2) : 1;
+  const kid = L.age < 18;
+  L.bumpAt = kid ? 1 : rint(rngFor(L.seed, "bump" + L.turn), 2, 3); // 0-17 yaş: her yaşta 1 soru
+  return 1;
 }
 
 /* ----- Seçimi uygula: oyun ve alternatif kader aynı fonksiyonu kullanır ----- */
