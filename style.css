@@ -1,4 +1,9 @@
-:root{--red:#e11d2e;--red2:#ff4d5e;--txt:#fbe9e9;--muted:#c99a9a;--panel:rgba(30,3,5,.6);--line:rgba(255,77,94,.22)}
+:root{
+  --red:#e11d2e; --red2:#ff4d5e; --txt:#fbe9e9; --muted:#c99a9a;
+  --panel:rgba(30,3,5,.6); --line:rgba(255,77,94,.22);
+  --orange:#ffa823; --blue:#4a63e8; --ink:#0d0d0d;
+  --field:#1c2238; --field-line:#3b4466;
+}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);
   background:radial-gradient(circle at 15% 0%,#3d0408 0,transparent 45%),
@@ -9,18 +14,86 @@ main{position:relative;max-width:1100px;margin:0 auto;padding:16px}
 .screen{display:none}
 .screen.active{display:block;animation:fade .5s ease}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-h1{font-size:clamp(2.2rem,8vw,4rem);letter-spacing:.2em;text-align:center;margin:40px 0 4px;
-  background:linear-gradient(90deg,var(--red),var(--red2),#ffb3b9);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{text-align:center;color:var(--muted)}
 .panel{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:16px}
 .card{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
-.btn{background:linear-gradient(135deg,#b3121f,#e11d2e);color:#fff;border:0;border-radius:14px;padding:12px 22px;font-size:1rem;cursor:pointer;
-  box-shadow:0 0 18px rgba(225,29,46,.45);transition:transform .2s,box-shadow .2s;touch-action:manipulation}
-.btn:hover{transform:translateY(-2px);box-shadow:0 0 28px rgba(225,29,46,.7)}
-.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.btn.ghost{background:rgba(255,255,255,.04);border:1px solid rgba(255,77,94,.3);box-shadow:none}
-.btn.small{padding:6px 12px;font-size:.85rem}
-.menu-btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:24px 0}
+.hidden{display:none}
+
+/* ===== MENÜ: KİM YAPAR? tarzı ===== */
+#menu{
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;
+  padding:110px 20px 40px;
+  background:radial-gradient(ellipse at 40% 25%,#1a2358 0%,#0b1030 55%,#060818 100%);
+  margin:-16px;
+}
+#menu::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(-55deg,rgba(255,255,255,.04) 0 1px,transparent 1px 18px);
+}
+/* Üst kayan bant */
+#menu::after{
+  content:"GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★ KİM YAPAR? ★ KİMSE GÜVENDE DEĞİL ★ GİZLİ OY ★ DOSTLUK TESTİ ★ İNKÂR ETME ★";
+  position:fixed;top:0;left:0;right:0;height:46px;line-height:46px;
+  background:var(--orange);color:var(--ink);border-bottom:3px solid #000;
+  font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;
+  letter-spacing:.03em;text-indent:100%;
+  animation:tick 28s linear infinite;z-index:5;
+  transform:rotate(-1.2deg);transform-origin:left center;
+}
+@keyframes tick{from{text-indent:100%}to{text-indent:-100%}}
+
+#menu h1{
+  position:relative;z-index:1;
+  margin:0;font-family:"Arial Black",Impact,sans-serif;font-weight:900;
+  font-size:clamp(60px,13vw,128px);line-height:.9;text-align:center;
+  color:#fff;text-transform:uppercase;
+  text-shadow:3px 3px 0 var(--orange),6px 6px 0 var(--blue),9px 9px 0 #000;
+  background:none;-webkit-text-fill-color:#fff;
+}
+#menu .sub{
+  position:relative;z-index:1;
+  margin:26px 0 0;background:var(--orange);color:var(--ink);
+  font-weight:700;font-size:clamp(14px,2vw,18px);
+  padding:9px 20px;border:2px solid var(--ink);
+  box-shadow:4px 4px 0 var(--blue);transform:rotate(-1.5deg);
+}
+
+/* Menü butonları: yukarıdan aşağıya, tam genişlik */
+#menu .menu-btns{
+  position:relative;z-index:1;
+  width:100%;max-width:620px;margin:34px 0 0;
+  display:flex;flex-direction:column;gap:14px;
+}
+#menu .btn{
+  width:100%;height:72px;border:0;border-radius:6px;
+  background:var(--orange);color:var(--ink);
+  font-family:"Arial Black",Impact,sans-serif;font-weight:900;
+  font-size:20px;letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:0 8px 0 #7a4b00;cursor:pointer;
+  transform:rotate(-1deg);transition:transform .08s,box-shadow .08s;
+}
+#menu .btn:active{transform:rotate(-1deg) translateY(4px);box-shadow:0 4px 0 #7a4b00}
+#menu .btn.ghost{
+  background:var(--blue);color:#fff;box-shadow:0 8px 0 #22327a;
+  transform:none;
+}
+#menu .btn.ghost:active{transform:translateY(4px);box-shadow:0 4px 0 #22327a}
+#menu .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+#menu input[type="file"]{display:none}
+#menu #menu-info{
+  position:relative;z-index:1;
+  margin-top:18px;color:#cfd6f2;font-size:15px;
+  background:none;padding:0;box-shadow:none;transform:none;
+}
+
+/* Mobil */
+@media (max-width:560px){
+  #menu{padding-top:100px}
+  #menu .btn{height:64px;font-size:18px}
+}
+
+/* ===== OYUN EKRANLARI (değişmedi) ===== */
 .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 4px 16px;color:var(--muted)}
 .topbar b{color:var(--txt)}
 .links{display:flex;gap:10px;flex-wrap:wrap}
@@ -48,7 +121,6 @@ h1{font-size:clamp(2.2rem,8vw,4rem);letter-spacing:.2em;text-align:center;margin
 .door-num{font-size:.8rem;color:var(--muted)}
 .result{margin-top:24px;text-align:center}
 .result p{font-size:1.1rem;line-height:1.6}
-.hidden{display:none}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .row.on{color:var(--red2)}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
@@ -66,3 +138,24 @@ h1{font-size:clamp(2.2rem,8vw,4rem);letter-spacing:.2em;text-align:center;margin
   border:1px solid var(--line);padding:10px 18px;border-radius:12px;transition:transform .35s;z-index:9;max-width:90vw}
 .toast.show{transform:translateX(-50%) translateY(0)}
 @media (max-width:640px){.doors{grid-template-columns:1fr}.door{min-height:90px}}
+/* ===== MENÜ: KİM YAPAR? görünümü (sadece #menu) ===== */
+#menu{
+  padding:110px 20px 40px;
+  background:radial-gradient(ellipse at 40% 25%,#1a2358 0%,#0b1030 55%,#060818 100%);
+  min-height:100vh;
+}
+#menu .btn{
+  width:100%; max-width:620px; height:70px; margin:0 auto 14px; display:block;
+  background:#ffa823; color:#0d0d0d; border:0; border-radius:6px;
+  font-family:"Arial Black",Impact,sans-serif; font-weight:900; font-size:20px;
+  text-transform:uppercase; letter-spacing:.05em;
+  box-shadow:0 8px 0 #7a4b00; cursor:pointer;
+}
+#menu .btn.ghost{ background:#4a63e8; color:#fff; box-shadow:0 8px 0 #22327a; }
+#menu .menu-btns{ display:flex; flex-direction:column; align-items:center; gap:0; margin-top:34px; }
+#menu h1{
+  font-family:"Arial Black",Impact,sans-serif; font-weight:900;
+  font-size:clamp(60px,13vw,128px); line-height:.9; text-align:center;
+  color:#fff; text-transform:uppercase;
+  text-shadow:3px 3px 0 #ffa823,6px 6px 0 #4a63e8,9px 9px 0 #000;
+}
