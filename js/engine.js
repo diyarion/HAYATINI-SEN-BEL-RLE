@@ -77,7 +77,6 @@ function person(L, r, role, sex) {
   return { role, sex: s, name: pick(r, namesOf(L.country)[s]) };
 }
 
-// spec: { role, sex, name, surname, age, bond, trust, tag, job }
 function makeNpc(L, spec) {
   const id = "n" + L.npcSeq++;
   const r = rngFor(L.seed, id);
@@ -95,7 +94,7 @@ function makeNpc(L, spec) {
     life: spec.role === "parent" ? rint(r, 70, 92) : 999
   };
   L.npcs.push(n);
-  if (spec.tag !== false) remember(L, { tag: spec.tag || "tanisma", text: `${n.name} hayatına girdi (${ROLE_LABEL[n.role]}).`, npc: n.id });
+  if (spec.tag !== false) remember(L, { tag: spec.tag || "tanisma", text: `${n.name} hayatına girdi (${ROLE_LABEL[n.role] || "Kişi"}).`, npc: n.id });
   return n;
 }
 function leave(L, n) {
@@ -143,7 +142,7 @@ function npcYear(L, rng) {
 /* ----- Doğum planı ----- */
 const REQ = ["econ", "pedu", "place", "sib"];
 const OPT = ["temper", "hobby", "health", "pet", "grand"];
-const eligible = (cat, age) => SETUP_VARIANTS[cat].map((v, i) => i).filter(i => age >= SETUP_VARIANTS[cat][i].age[0] && age <= SETUP_VARIANTS[cat][i].age[1]);
+const eligible = (cat, age) => (SETUP_VARIANTS[cat] || []).map((v, i) => i).filter(i => age >= SETUP_VARIANTS[cat][i].age[0] && age <= SETUP_VARIANTS[cat][i].age[1]);
 
 function makePlan(seed) {
   const r = rngFor(seed, "plan");
@@ -199,7 +198,7 @@ function announceBirth(L) {
   return text;
 }
 
-/* ----- Günlük olaylar: bileşik ve elle yazılmış olaylar bittiğinde ----- */
+/* ----- Yedek günlük olay: yalnızca başka hiçbir olay üretilemezse ----- */
 const ACTS = [
   "kitap okudun", "bir arkadaşınla yürüyüşe çıktın", "ailenle uzun bir sohbet ettin", "eski bir albüme baktın",
   "şehirde uzun bir yürüyüş yaptın", "bir mektup yazdın", "bahçede vakit geçirdin", "yeni bir kurs aradın",
@@ -232,16 +231,21 @@ function sceneFor(L) {
         doors: shuffle(COUNTRIES, r).slice(0, 3).map(c => D(c.name, { country: c.name }, `Yolculuğun ${c.name} topraklarında başladı.`))
       };
     }
-    const v = SETUP_VARIANTS[step.cat] && SETUP_VARIANTS[step.cat][step.v];
-    if (!v) throw new Error(`Doğum sorusu bulunamadı: ${step.cat}`);
+    const list = SETUP_VARIANTS[step.cat] || [];
+    const v = list[step.v] || list[0];
+    if (!v) return { tag: step.cat, setup: true, text: "Hayat sessizce devam ediyor.", doors: [D("Devam et", {}, "Bir sonraki adıma geçtin.")] };
     return { tag: step.cat, setup: true, text: v.q[L.style] || v.q.soru, doors: shuffle(v.pool, r).slice(0, 3) };
   }
   const r = rngFor(L.seed, "turn" + L.turn);
   if (L.pendingRare) {
     const rare = RARE.find(x => x.id === L.pendingRare);
     if (rare) {
-      const s = rare.build(L, r);
-      return { id: rare.id, tag: rare.id, rare: true, once: true, major: true, text: s.text, doors: s.doors };
+      try {
+        const s = rare.build(L, r);
+        const doors = goodDoors(s.doors);
+        if (doors) return { id: rare.id, tag: rare.id, rare: true, once: true, major: true, text: s.text, doors };
+      } catch (e) { console.error("rare:", e); }
+      L.pendingRare = null;
     }
   }
   return pickEvent(L, r);
@@ -254,20 +258,45 @@ function weighted(list, r) {
   return list[list.length - 1];
 }
 
-// Bileşik olay (%80) ya da elle yazılmış olay. İkisi de bir hayatta bir kez gelir.
+/* ----- Kapı doğrulama: bozuk bir kapı olay akışını durdurmasın ----- */
+function goodDoors(doors) {
+  if (!Array.isArray(doors)) return null;
+  const ok = doors.filter(d => d && typeof d.label === "string" && typeof d.result === "string" && d.label && d.result);
+  return ok.length >= 2 ? ok.slice(0, 3) : null;
+}
+
+/* ----- Bileşik olay: hata verirse null döner, oyun durmaz ----- */
+function safeCompose(L, r) {
+  try {
+    const c = composeEvent(L, r);
+    if (!c) return null;
+    const doors = goodDoors(c.doors);
+    return doors ? { ...c, doors } : null;
+  } catch (e) {
+    console.error("compose:", e);
+    return null;
+  }
+}
+
+/* ----- Olay seçimi: bileşik (%80), elle yazılmış, yedek ----- */
 function pickEvent(L, r) {
   if (r() < 0.8) {
-    const c = composeEvent(L, r);
-    if (c) return { id: c.key, tag: "olay", from: null, once: false, major: !!c.major, text: c.text, doors: c.doors };
+    const c = safeCompose(L, r);
+    if (c) return { id: c.key, tag: "olay", from: null, once: false, major: false, text: c.text, doors: c.doors };
   }
-  const all = [...EVENTS, ...(typeof MOMENTS !== "undefined" ? MOMENTS : [])];
-  const fresh = all.filter(e => L.age >= e.min && L.age <= e.max && !L.used.includes(e.id) && (!e.cond || e.cond(L)));
-  if (fresh.length) {
-    const ev = weighted(fresh, r);
-    const s = ev.build(L, r);
-    return { id: ev.id, tag: ev.tag || ev.id, from: ev.from || null, once: !!ev.once, major: !!ev.major, text: s.text, doors: s.doors };
+  try {
+    const all = [...EVENTS, ...(typeof MOMENTS !== "undefined" ? MOMENTS : [])];
+    const fresh = all.filter(e => L.age >= e.min && L.age <= e.max && !L.used.includes(e.id) && (!e.cond || e.cond(L)));
+    if (fresh.length) {
+      const ev = weighted(fresh, r);
+      const s = ev.build(L, r);
+      const doors = goodDoors(s.doors);
+      if (doors) return { id: ev.id, tag: ev.tag || ev.id, from: ev.from || null, once: !!ev.once, major: !!ev.major, text: s.text, doors };
+    }
+  } catch (e) {
+    console.error("event:", e);
   }
-  const c2 = composeEvent(L, r);
+  const c2 = safeCompose(L, r);
   if (c2) return { id: c2.key, tag: "olay", from: null, once: false, major: false, text: c2.text, doors: c2.doors };
   const g = genericDay(L, r);
   return { id: g.id, tag: g.tag, from: null, once: false, major: false, text: g.text, doors: g.doors };
@@ -296,202 +325,10 @@ function applyFx(L, fx) {
     else if (k === "edu") L.edu = Math.max(L.edu, v);
     else if (k === "job") {
       if (v === "none") L.job = null;
-      else { L.job = v; L.jobHistory.push(v.title); }
+      else if (v && v.title) { L.job = v; L.jobHistory.push(v.title); }
     }
     else if (k === "country") {
       L.country = v;
       if (!L.countriesLived.includes(v)) L.countriesLived.push(v);
     }
-    else if (k === "birth") Object.assign(L.birth, v);
-    else if (k === "flag") L.flags[v] = true;
-    else if (k === "npc" && v) makeNpc(L, v);
-    else if (k === "rel") adjustRel(L, v);
-    else if (k === "marry") { const p = activeOf(L, "partner")[0]; if (p) { p.role = "spouse"; L.spouse = p.id; } }
-    else if (k === "split") { const p = activeOf(L, v)[0]; if (p) leave(L, p); }
-    else if (k === "revive") {
-      const n = L.npcs.find(x => x.id === v.id);
-      if (n && n.status === "left") {
-        n.status = "active";
-        n.age += L.age - (n.leftAge ?? L.age);
-        n.leftAge = null;
-        n.bond = clamp(n.bond + 15);
-        n.trust = clamp(n.trust + 10);
-      }
-    }
-    else if (k === "city") L.city = v;
-  }
-}
-
-/* ----- Doğum sonu ----- */
-function finishBirth(L) {
-  const r = rngFor(L.seed, "birth");
-  const c = getCountry(L.country), B = L.birth;
-  const N = namesOf(L.country);
-  if (!L.name) announceBirth(L);
-  const sizeKey = B.place;
-  const types = CITY_BY_SIZE[sizeKey] || CITY_BY_SIZE[1];
-  L.cityType = pick(rngFor(L.seed, "city"), types);
-  const places = PLACES[B.place] || PLACES[1];
-  L.city = `${pick(r, places)}, ${L.country}`;
-  L.money = B.econ * 1200 + c.econ * 150;
-  L.stats.stress = clamp(L.stats.stress + (1 - B.econ) * 8);
-  L.stats.confidence = clamp(L.stats.confidence + (B.econ - 1) * 5);
-  L.stats.intelligence = clamp(L.stats.intelligence + c.edu + B.pedu * 2);
-  L.stats.social = clamp(L.stats.social + B.place * 3);
-  L.stats.health = clamp(L.stats.health + c.stab - 5);
-  const job = () => pick(r, jobsFor(B.pedu)).title;
-  makeNpc(L, { role: "parent", sex: "e", surname: L.surname, age: L.age + rint(r, 26, 40), job: job(), bond: rint(r, 55, 80), trust: rint(r, 55, 80), tag: "aile" });
-  makeNpc(L, { role: "parent", sex: "k", surname: L.surname, age: L.age + rint(r, 24, 38), job: job(), bond: rint(r, 55, 80), trust: rint(r, 55, 80), tag: "aile" });
-  for (let i = 0; i < B.sib; i++) makeNpc(L, { role: "sibling", surname: L.surname, age: L.age + rint(r, 2, 8), bond: rint(r, 40, 80), trust: rint(r, 40, 70), tag: "kardes" });
-  return [`Ailen hayatına girdi: ${L.city}.`];
-}
-
-/* ----- Yıl ilerletme ----- */
-function economyYear(L, cal) {
-  const c = getCountry(L.country);
-  const mult = worldEcon(cal) * (c.econ / 5) * worldTech(cal);
-  if (L.job) L.money += L.job.base * mult;
-  const kids = activeOf(L, "child").length;
-  L.money -= c.cost * 120 + 150 + kids * 250 + (L.flags.house ? 300 : 0);
-  if (L.money < 0) { L.stats.stress = clamp(L.stats.stress + 4); L.stats.happiness = clamp(L.stats.happiness - 3); }
-}
-
-function healthYear(L, rng) {
-  const S = L.stats;
-  S.health = clamp(S.health - (L.age > 50 ? 1 : 0) - (S.stress > 70 ? 1 : 0) + (S.stress < 30 ? 1 : 0));
-  S.stress = clamp(S.stress + (40 - S.stress) * 0.05 + (rng() - 0.5) * 4);
-  S.happiness = clamp(S.happiness + (rng() - 0.5) * 3 + (S.health - 50) / 50);
-}
-
-function rollRare(L, r) {
-  if (L.pendingRare || r() > 0.06) return null;
-  const pool = RARE.filter(x => L.age >= x.min && L.age <= x.max && !L.rareSeen.includes(x.id) && (!x.cond || x.cond(L)));
-  if (!pool.length) return null;
-  const rare = pick(r, pool);
-  L.pendingRare = rare.id;
-  L.rareSeen.push(rare.id);
-  const t = `✦ Nadir fırsat: ${rare.title}`;
-  logEntry(L, "nadir", t);
-  return t;
-}
-
-function deathRoll(L, rng) {
-  if (L.age < 80) return false;
-  const p = Math.min(1, (L.age - 79) * 0.02 + (100 - L.stats.health) / 300);
-  if (L.age >= 105 || rng() < p) {
-    L.alive = false;
-    L.deathAge = L.age;
-    L.deathCause = L.stats.health < 40 ? "uzun süren sağlık sorunları" : L.age >= 90 ? "yaşlılığa bağlı doğal nedenler" : "beklenmedik bir hastalık";
-    const t = `${L.age} yaşında hayatını tamamladın (${L.deathCause}).`;
-    logEntry(L, "ölüm", t);
-    remember(L, { tag: "olum", text: t, major: true });
-    return true;
-  }
-  return false;
-}
-
-function advanceYears(L, n) {
-  const notes = [];
-  for (let k = 0; k < n && L.alive; k++) {
-    L.age++;
-    L.npcs.forEach(p => { if (p.status === "active") p.age++; });
-    const rng = rngFor(L.seed, "yr" + L.age);
-    const cal = calYear(L);
-    const w = WORLD.find(x => x.y === cal);
-    if (w) {
-      notes.push(w.text);
-      logEntry(L, "dünya", w.text);
-      if (w.happy) L.stats.happiness = clamp(L.stats.happiness + w.happy);
-    }
-    notes.push(...npcYear(L, rng));
-    economyYear(L, cal);
-    if (L.age === 65 && L.job) {
-      L.job = null; L.flags.retired = true;
-      const t = "Emekli oldun.";
-      notes.push(t);
-      logEntry(L, "olay", t);
-      remember(L, { tag: "emeklilik", text: t });
-    }
-    healthYear(L, rng);
-    notes.push(...runSchedules(L));
-    const rare = rollRare(L, rng);
-    if (rare) notes.push(rare);
-    if (deathRoll(L, rng)) notes.push("Hayatın sona erdi.");
-  }
-  return notes;
-}
-
-// Yaşa göre tempo: 0-15 yaşta her 1-2 soruda 1 yıl; 16-17'de 2 soruda 1 yıl; 18+ ciddi kararlarda 3 soruda 1 yıl
-function nextStep(L) {
-  L.sinceBump++;
-  const need = L.age < 16 ? L.bumpAt : (L.age < 18 ? 2 : 3);
-  if (L.sinceBump < need) return 0;
-  L.sinceBump = 0;
-  L.bumpAt = rint(rngFor(L.seed, "bump" + L.turn), 1, 2);
-  return 1;
-}
-
-/* ----- Seçimi uygula ----- */
-function applyChoice(L, idx) {
-  if (inSetup(L)) L.age = L.plan[L.setupIdx].age;
-  const sc = sceneFor(L);
-  const door = sc.doors[idx];
-  if (!door) throw new Error("Seçilen kapı bulunamadı.");
-
-  const origin = sc.from ? lastMem(L, sc.from) : null;
-  applyFx(L, door.fx || {});
-  const m = remember(L, {
-    tag: door.tag || sc.tag, text: door.result,
-    origin: origin ? origin.id : null,
-    major: !!sc.major || !!door.major, regret: door.regret, win: door.win
-  });
-  if (door.delay) L.sched.push({ at: L.age + door.delay.after, text: door.delay.text, fx: door.delay.fx || {}, tag: door.delay.tag || "gecikmeli", origin: m.id });
-  L.choices.push({ idx, label: door.label, result: door.result, age: L.age, cal: calYear(L), setup: !!sc.setup, memId: m.id });
-  logEntry(L, "seçim", `${door.label} → ${door.result}`, m.id);
-
-  let notes = [];
-  if (sc.setup) {
-    L.setupIdx++;
-    if (sc.tag === "ulke") {
-      const t = announceBirth(L);
-      if (t) notes.push(t);
-    }
-    if (inSetup(L)) L.age = L.plan[L.setupIdx].age;
-    else notes.push(...finishBirth(L));
-  } else {
-    if (sc.rare) L.pendingRare = null;
-    else if (sc.id) {
-      if (!L.used.includes(sc.id)) L.used.push(sc.id);
-      L.lastSeen[sc.id] = L.turn;
-    }
-    L.turn++;
-    notes = advanceYears(L, nextStep(L));
-  }
-  return { text: door.result, notes };
-}
-
-/* ----- Alternatif kader ----- */
-function replayTo(L, k) {
-  const t = createLife(L.seed);
-  for (let i = 0; i < k && t.alive; i++) applyChoice(t, L.choices[i].idx);
-  return t;
-}
-function forkLife(L, k, idx) {
-  const t = replayTo(L, k);
-  if (!t.alive) return null;
-  if (!sceneFor(t).doors[idx]) return null;
-  applyChoice(t, idx);
-  t.id = `${L.seed}-alt${k}-${Date.now().toString(36)}`;
-  t.alt = { parent: L.id, fork: k };
-  remember(t, { tag: "alternatif", text: `Alternatif kader: ${k + 1}. kararda farklı bir yol seçtin.`, major: true });
-  return t;
-}
-
-/* ----- Yeni hayat ----- */
-function newLife() {
-  const seed = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const L = createLife(seed);
-  DB.lives.push(L);
-  DB.activeId = L.id;
-  saveDB();
-                                                             }
+    else if (k === "birth") Object.assign(L.birth,
