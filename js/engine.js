@@ -198,7 +198,7 @@ function announceBirth(L) {
   return text;
 }
 
-/* ----- Yedek günlük olay: yalnızca başka hiçbir olay üretilemezse ----- */
+/* ----- Yedek günlük olay ----- */
 const ACTS = [
   "kitap okudun", "bir arkadaşınla yürüyüşe çıktın", "ailenle uzun bir sohbet ettin", "eski bir albüme baktın",
   "şehirde uzun bir yürüyüş yaptın", "bir mektup yazdın", "bahçede vakit geçirdin", "yeni bir kurs aradın",
@@ -220,6 +220,36 @@ function genericDay(L, r) {
   };
 }
 
+/* ----- Kapı doğrulama ----- */
+function goodDoors(doors) {
+  if (!Array.isArray(doors)) return null;
+  const ok = doors.filter(d => d && typeof d.label === "string" && typeof d.result === "string" && d.label && d.result);
+  return ok.length >= 2 ? ok.slice(0, 3) : null;
+}
+
+/* ----- Kardeş kapılarını düzelt: etiket ile cinsiyet uyuşur ----- */
+function fixSibDoors(L, doors) {
+  return doors.map((d, i) => {
+    const bi = d.fx && d.fx.birth;
+    if (!bi || !("sib" in bi)) return d;
+    const r = rngFor(L.seed, "sibdoor" + L.setupIdx + "-" + i);
+    if (/ağabey|abla/i.test(d.label)) {
+      const sex = r() < 0.5 ? "e" : "k";
+      const isBro = sex === "e";
+      return {
+        ...d,
+        label: isBro ? "Bir ağabey" : "Bir abla",
+        result: isBro ? "Büyük bir ağabeyin seni yönlendirdi." : "Büyük bir ablan seni yönlendirdi.",
+        fx: { birth: { ...bi, sibSex: sex, sibYoung: false } }
+      };
+    }
+    if (/küçük kardeş/i.test(d.label)) {
+      return { ...d, fx: { birth: { ...bi, sibSex: r() < 0.5 ? "e" : "k", sibYoung: true } } };
+    }
+    return { ...d, fx: { birth: { ...bi, sibSex: r() < 0.5 ? "e" : "k", sibYoung: false } } };
+  });
+}
+
 /* ----- Sahne üretimi ----- */
 function sceneFor(L) {
   if (inSetup(L)) {
@@ -234,7 +264,9 @@ function sceneFor(L) {
     const list = SETUP_VARIANTS[step.cat] || [];
     const v = list[step.v] || list[0];
     if (!v) return { tag: step.cat, setup: true, text: "Hayat sessizce devam ediyor.", doors: [D("Devam et", {}, "Bir sonraki adıma geçtin.")] };
-    return { tag: step.cat, setup: true, text: v.q[L.style] || v.q.soru, doors: shuffle(v.pool, r).slice(0, 3) };
+    let doors = shuffle(v.pool, r).slice(0, 3);
+    if (step.cat === "sib") doors = fixSibDoors(L, doors);
+    return { tag: step.cat, setup: true, text: v.q[L.style] || v.q.soru, doors };
   }
   const r = rngFor(L.seed, "turn" + L.turn);
   if (L.pendingRare) {
@@ -258,14 +290,7 @@ function weighted(list, r) {
   return list[list.length - 1];
 }
 
-/* ----- Kapı doğrulama: bozuk bir kapı olay akışını durdurmasın ----- */
-function goodDoors(doors) {
-  if (!Array.isArray(doors)) return null;
-  const ok = doors.filter(d => d && typeof d.label === "string" && typeof d.result === "string" && d.label && d.result);
-  return ok.length >= 2 ? ok.slice(0, 3) : null;
-}
-
-/* ----- Bileşik olay: hata verirse null döner, oyun durmaz ----- */
+/* ----- Bileşik olay: hata verirse null döner ----- */
 function safeCompose(L, r) {
   try {
     const c = composeEvent(L, r);
@@ -331,4 +356,15 @@ function applyFx(L, fx) {
       L.country = v;
       if (!L.countriesLived.includes(v)) L.countriesLived.push(v);
     }
-    else if (k === "birth") Object.assign(L.birth,
+    else if (k === "birth") Object.assign(L.birth, v);
+    else if (k === "flag") L.flags[v] = true;
+    else if (k === "npc" && v) makeNpc(L, v);
+    else if (k === "rel") adjustRel(L, v);
+    else if (k === "marry") { const p = activeOf(L, "partner")[0]; if (p) { p.role = "spouse"; L.spouse = p.id; } }
+    else if (k === "split") { const p = activeOf(L, v)[0]; if (p) leave(L, p); }
+    else if (k === "revive") {
+      const n = L.npcs.find(x => x.id === v.id);
+      if (n && n.status === "left") {
+        n.status = "active";
+        n.age += L.age - (n.leftAge ?? L.age);
+        n.leftAge = null;
